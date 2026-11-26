@@ -29,6 +29,14 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
     /// Hold video back so it stays in step with remote sound.
     public var syncVideoToAudio: Bool
 
+    // MARK: Picture in Picture
+
+    /// Whether a session on iPhone and iPad can go into Picture in Picture,
+    /// and whether it does so by itself when the app is left.
+    public var pictureInPicture: PictureInPictureMode
+    /// How often the Picture in Picture window is drawn.
+    public var pictureInPictureFrameRate: PictureInPictureFrameRate
+
     // MARK: Control
 
     /// Watch without sending any keyboard, pointer or clipboard input.
@@ -82,6 +90,8 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         brightnessBoost: Double = 1.0,
         remoteAudio: Bool = true,
         syncVideoToAudio: Bool = false,
+        pictureInPicture: PictureInPictureMode = .onDemand,
+        pictureInPictureFrameRate: PictureInPictureFrameRate = .fifteen,
         observeOnly: Bool = false,
         cursor: CursorMode = .local,
         touchInput: TouchInputMode = .trackpad,
@@ -111,6 +121,8 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         self.brightnessBoost = brightnessBoost
         self.remoteAudio = remoteAudio
         self.syncVideoToAudio = syncVideoToAudio
+        self.pictureInPicture = pictureInPicture
+        self.pictureInPictureFrameRate = pictureInPictureFrameRate
         self.observeOnly = observeOnly
         self.cursor = cursor
         self.touchInput = touchInput
@@ -153,6 +165,10 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         brightnessBoost = try number(.brightnessBoost, in: 0.25...4, default: d.brightnessBoost)
         remoteAudio = try c.decodeIfPresent(Bool.self, forKey: .remoteAudio) ?? d.remoteAudio
         syncVideoToAudio = try c.decodeIfPresent(Bool.self, forKey: .syncVideoToAudio) ?? d.syncVideoToAudio
+        pictureInPicture = try c.decodeIfPresent(PictureInPictureMode.self, forKey: .pictureInPicture)
+            ?? d.pictureInPicture
+        pictureInPictureFrameRate = try c.decodeIfPresent(
+            PictureInPictureFrameRate.self, forKey: .pictureInPictureFrameRate) ?? d.pictureInPictureFrameRate
         observeOnly = try c.decodeIfPresent(Bool.self, forKey: .observeOnly) ?? d.observeOnly
         cursor = try c.decodeIfPresent(CursorMode.self, forKey: .cursor) ?? d.cursor
         touchInput = try c.decodeIfPresent(TouchInputMode.self, forKey: .touchInput) ?? d.touchInput
@@ -413,6 +429,65 @@ public enum ColorDepth: String, Codable, CaseIterable, Identifiable, Sendable {
     public init(from decoder: any Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
         self = ColorDepth(rawValue: raw) ?? .full
+    }
+}
+
+/// When a session's remote screen can go into Picture in Picture.
+public enum PictureInPictureMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// From a button among the session's controls.
+    case onDemand
+    /// From the button, and by itself when the app is left during a session.
+    case automatic
+    case off
+
+    public var id: Self { self }
+
+    public var title: String {
+        switch self {
+        case .onDemand: "On Demand"
+        case .automatic: "Automatically"
+        case .off: "Off"
+        }
+    }
+
+    /// A choice this version does not know is read as the default.
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PictureInPictureMode(rawValue: raw) ?? .onDemand
+    }
+}
+
+/// How often the Picture in Picture window is drawn.
+public enum PictureInPictureFrameRate: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// Enough to see a build finish or a window move, at the least cost.
+    case fifteen
+    case thirty
+    /// Every new picture, as the session gets it.
+    case full
+
+    public var id: Self { self }
+
+    public var title: String {
+        switch self {
+        case .fifteen: "15 fps"
+        case .thirty: "30 fps"
+        case .full: "Full"
+        }
+    }
+
+    /// Frames a second, or nil for every picture as it comes.
+    public var framesPerSecond: Int? {
+        switch self {
+        case .fifteen: 15
+        case .thirty: 30
+        case .full: nil
+        }
+    }
+
+    /// A rate this version does not know is read as the default.
+    public init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = PictureInPictureFrameRate(rawValue: raw) ?? .fifteen
     }
 }
 
