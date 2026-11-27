@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import Observation
 import OpenScreensCore
+import QuartzCore
 import RFBProtocol
 import RFBTransport
 import rootshellVNC
@@ -159,6 +160,13 @@ public final class RemoteSession: Identifiable {
     /// The size a VNC server's desktop had when this session first reached
     /// it, to put it back to when the user stops fitting it to the view.
     @ObservationIgnored private var desktopSizeAtConnect: CGSize?
+    /// Waits out a fold before asking the remote computer for another
+    /// desktop. See ``settleDisplaySizeRequest()``.
+    @ObservationIgnored private var displaySizeSettler = ResizeSettler<CGSize>()
+    @ObservationIgnored private var displaySizeRequest: Task<Void, Never>?
+    /// Whether the remote computer has been told what size to make yet, which
+    /// is what makes the first size reported asked for at once.
+    @ObservationIgnored private var hasAskedForDisplaySize = false
 
     private struct DesktopRequest: Equatable {
         var room: CGSize
@@ -361,7 +369,12 @@ public final class RemoteSession: Identifiable {
         // ask the remote computer for again. Touch mode and the deck are
         // answered here and now.
         guard minimumDesktopSize != askedFor else { return }
-        requestDisplaySize()
+        // The fold that brought this about is still passing the window
+        // through the sizes between the two, so the new desktop is asked for
+        // the way anything else that follows a fold is: once the view has
+        // come to rest.
+        displaySizeSettler.stopWaiting()
+        settleDisplaySizeRequest()
     }
 
     // MARK: - Connecting
@@ -1034,9 +1047,37 @@ public final class RemoteSession: Identifiable {
     /// follows the window can be resized to fit.
     public func viewDidResize(to size: CGSize, displayScale: CGFloat) {
         guard size.width > 1, size.height > 1 else { return }
+        let changed = size != lastViewSize || displayScale != lastDisplayScale
         lastViewSize = size
         lastDisplayScale = displayScale
-        requestDisplaySize()
+        guard changed else { return }
+        // The canvas reports its size at every layout, and the first of them
+        // is the size the desktop is made to fit: nothing is gained by
+        // holding that back. What comes after is where a fold costs money.
+        guard hasAskedForDisplaySize else {
+            requestDisplaySize()
+            return
+        }
+        settleDisplaySizeRequest()
+    }
+
+    /// Asks for the current size once it has stopped changing.
+    ///
+    /// While the wait is on, the picture is still refitted locally at every
+    /// layout, so what is on the screen is the last desktop the Mac made,
+    /// scaled to the window as it is now — not a black frame.
+    private func settleDisplaySizeRequest() {
+        guard let delay = displaySizeSettler.delay(for: lastViewSize, at: CACurrentMediaTime())
+        else { return }
+        displaySizeRequest?.cancel()
+        displaySizeRequest = Task { [weak self] in
+            if delay > 0 {
+                try? await Task.sleep(for: .seconds(delay))
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.displaySizeSettler.stopWaiting()
+            self.sendDisplaySizeRequest()
+        }
     }
 
     /// The size every Mac makes a desktop of, however small the view.
@@ -1055,9 +1096,20 @@ public final class RemoteSession: Identifiable {
         Self.minimumDesktopSize(for: computer, settings: settings)
     }
 
-    /// Asks for displays that fit the view, once its size is known.
+    /// Asks now, and calls off a wait on the size coming to rest. Someone who
+    /// changed the settings, or a connection being made, is not a fold going
+    /// past.
     private func requestDisplaySize() {
+        displaySizeRequest?.cancel()
+        displaySizeRequest = nil
+        displaySizeSettler.stopWaiting()
+        sendDisplaySizeRequest()
+    }
+
+    /// Asks for displays that fit the view, once its size is known.
+    private func sendDisplaySizeRequest() {
         guard lastViewSize.width > 1, lastViewSize.height > 1 else { return }
+        hasAskedForDisplaySize = true
         let axis = settings.displays.axis(in: lastViewSize)
         if displayAxis != axis {
             displayAxis = axis
