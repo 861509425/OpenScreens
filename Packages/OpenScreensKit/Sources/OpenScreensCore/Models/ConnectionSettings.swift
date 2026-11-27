@@ -64,6 +64,13 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
     /// Fall back to Standard when High Performance cannot be established.
     public var fallBackToStandard: Bool
 
+    // MARK: Folding
+
+    /// What to change about these settings for each way a folding phone is
+    /// held. Empty on a phone that does not fold, and on one whose hinge the
+    /// system does not report.
+    public var postures: PosturePresets
+
     public init(
         quality: QualityMode = .highPerformance,
         resolution: ResolutionMode = .matchWindow,
@@ -91,7 +98,8 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         lockOnDisconnect: Bool = false,
         offerPasswordAtLoginWindow: Bool = true,
         reconnectAutomatically: Bool = true,
-        fallBackToStandard: Bool = true
+        fallBackToStandard: Bool = true,
+        postures: PosturePresets = PosturePresets()
     ) {
         self.quality = quality
         self.resolution = resolution
@@ -120,6 +128,7 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         self.offerPasswordAtLoginWindow = offerPasswordAtLoginWindow
         self.reconnectAutomatically = reconnectAutomatically
         self.fallBackToStandard = fallBackToStandard
+        self.postures = postures
     }
 
     public init(from decoder: any Decoder) throws {
@@ -161,6 +170,7 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         offerPasswordAtLoginWindow = try c.decodeIfPresent(Bool.self, forKey: .offerPasswordAtLoginWindow) ?? d.offerPasswordAtLoginWindow
         reconnectAutomatically = try c.decodeIfPresent(Bool.self, forKey: .reconnectAutomatically) ?? d.reconnectAutomatically
         fallBackToStandard = try c.decodeIfPresent(Bool.self, forKey: .fallBackToStandard) ?? d.fallBackToStandard
+        postures = try c.decodeIfPresent(PosturePresets.self, forKey: .postures) ?? d.postures
     }
 
     /// The smallest desktop, in points, to ask a Mac for when the desktop
@@ -174,6 +184,19 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
     /// widest window that cannot be made narrower, System Settings.
     public var minimumDesktopSize: CGSize {
         moreSpace ? CGSize(width: 1024, height: 600) : CGSize(width: 720, height: 600)
+    }
+
+    /// These settings with what a folding phone wants for the way it is being
+    /// held laid over the top.
+    ///
+    /// The result is what a session works to while the device is held that
+    /// way, and is never what gets saved: folding a phone is not an edit to
+    /// how the computer connects, and unfolding it would otherwise leave
+    /// behind whatever the folded posture had asked for.
+    public func overlaid(for posture: DevicePosture) -> ConnectionSettings {
+        var copy = self
+        postures[posture].apply(to: &copy)
+        return copy
     }
 
     /// Sensible starting settings for a kind of computer. Only Macs can use

@@ -225,7 +225,9 @@ public final class RemoteSession: Identifiable {
 
     // MARK: - State
 
-    public var settings: ConnectionSettings { computer.settings }
+    /// The settings in force, which are the computer's own with whatever the
+    /// way the device is being held has to say laid over them.
+    public var settings: ConnectionSettings { computer.settings.overlaid(for: devicePosture) }
 
     public var phase: Phase {
         if let hostKeyPrompt { return .awaitingHostKey(hostKeyPrompt) }
@@ -329,6 +331,29 @@ public final class RemoteSession: Identifiable {
 
     /// Whether gestures should be acknowledged with haptic taps.
     public var hapticsEnabled: Bool { appSettings.hapticFeedback }
+
+    // MARK: - How the device is held
+
+    /// How the device running this session is being held. The canvas sets it,
+    /// because the canvas is where the hinge is read; on a device with no
+    /// hinge to read it stays ``DevicePosture/open``.
+    public private(set) var devicePosture: DevicePosture = .open
+
+    /// The canvas has found the device held a different way.
+    ///
+    /// This is not an edit to the computer's settings, and nothing here saves
+    /// it as one: the baseline stays what it was, and the posture's changes
+    /// are read through ``settings`` for as long as it lasts.
+    public func devicePostureChanged(to posture: DevicePosture) {
+        guard posture != devicePosture else { return }
+        let askedFor = minimumDesktopSize
+        devicePosture = posture
+        // Only a posture that wants a desktop of another size has anything to
+        // ask the remote computer for again. Touch mode and the deck are
+        // answered here and now.
+        guard minimumDesktopSize != askedFor else { return }
+        requestDisplaySize()
+    }
 
     // MARK: - Connecting
 
@@ -1001,10 +1026,12 @@ public final class RemoteSession: Identifiable {
     /// The size every Mac makes a desktop of, however small the view.
     private static let roomyDesktopSize = ConnectionSettings(moreSpace: true).minimumDesktopSize
 
-    /// The smallest desktop to ask a Mac for: what its settings say, unless
-    /// it has turned a desktop of that size down before.
-    private static func minimumDesktopSize(for computer: Computer) -> CGSize {
-        refusesSmallDesktops.contains(computer.id) ? roomyDesktopSize : computer.settings.minimumDesktopSize
+    /// The smallest desktop to ask a Mac for: what the settings in force say,
+    /// unless the computer has turned a desktop of that size down before.
+    private var minimumDesktopSize: CGSize {
+        Self.refusesSmallDesktops.contains(computer.id)
+            ? Self.roomyDesktopSize
+            : settings.minimumDesktopSize
     }
 
     /// Asks for displays that fit the view, once its size is known.
@@ -1014,7 +1041,7 @@ public final class RemoteSession: Identifiable {
         if displayAxis != axis {
             displayAxis = axis
         }
-        let minimum = Self.minimumDesktopSize(for: computer)
+        let minimum = minimumDesktopSize
         if engine.configuration.matchClientMinimumPointSize != minimum {
             engine.configuration.matchClientMinimumPointSize = minimum
         }
@@ -1642,7 +1669,7 @@ public final class RemoteSession: Identifiable {
             reconnectionPolicy: VNCReconnectionPolicy(isEnabled: settings.reconnectAutomatically))
         // What the remote Mac lists the displays it creates as.
         configuration.virtualDisplayName = "OpenScreens Display"
-        configuration.matchClientMinimumPointSize = minimumDesktopSize(for: computer)
+        configuration.matchClientMinimumPointSize = computer.settings.minimumDesktopSize
         return configuration
     }
 

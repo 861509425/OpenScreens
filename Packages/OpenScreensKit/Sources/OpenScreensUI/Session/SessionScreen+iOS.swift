@@ -28,17 +28,20 @@ struct SessionScreen: View {
         return nil
     }
 
-    /// The deck appears when asked for, and by itself on a foldable set down
-    /// half open like a laptop.
+    /// The deck appears when asked for, then as the way the device is held
+    /// has been set to answer, and if neither says anything then by itself on
+    /// a foldable set down half open like a laptop.
     ///
     /// A foldable set down like a laptop gets its keyboard and trackpad the
-    /// moment it is, without waiting for the connection: the lower half has
-    /// no picture on it, and an empty half would look broken. Only putting
-    /// it away while held that way puts it away.
+    /// moment it is, whatever was said about the deck in another posture and
+    /// without waiting for the connection: the lower half has no picture on
+    /// it, and an empty half would look broken. Only putting it away while
+    /// held that way puts it away.
     private func showsDeck(in size: CGSize) -> Bool {
         if isLaptopLike(size) { return deckChoice ?? true }
         guard session.isConnected else { return false }
-        return deckChoice ?? false
+        if let deckChoice { return deckChoice }
+        return session.computer.settings.postures[session.devicePosture].showsDeck ?? false
     }
 
     /// Whether the device is stood up half open with the fold running across
@@ -196,11 +199,15 @@ struct SessionSettingsSheet: View {
                         session.apply(draft)
                         dismiss()
                     }
-                    .disabled(draft == session.settings)
+                    .disabled(draft == session.computer.settings)
                 }
             }
         }
-        .onAppear { draft = session.settings }
+        // The computer's own settings, not the ones in force: while the
+        // device is folded, what a session works to has the folded posture's
+        // changes over the top, and applying that would save a fold as an
+        // edit someone made.
+        .onAppear { draft = session.computer.settings }
     }
 }
 

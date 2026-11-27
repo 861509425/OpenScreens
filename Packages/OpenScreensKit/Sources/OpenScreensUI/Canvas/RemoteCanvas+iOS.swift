@@ -514,22 +514,29 @@ public final class RemoteCanvasView: UIView {
 
     // MARK: - Foldables
 
-    /// On a foldable held half open, the lower half of the screen becomes a
-    /// trackpad deck and the picture moves to the upper half.
+    /// How a foldable is held decides what the lower part of the screen is
+    /// for, and moves the picture out of the way of it.
     private func installHingeObserver() {
         guard #available(iOS 27.1, *) else { return }
         let interaction = UIHingeInteraction { [weak self] _, update in
             guard let self else { return }
             let bridge = self.session.canvasBridge
-            let isHalfOpen = update.hinge.map {
+            let hinge = update.hinge
+            let isClosed = hinge?.status == .closed
+            let isHalfOpen = hinge.map {
                 HingePosture.isLaptopLike(
                     isPartiallyOpen: $0.status == .partiallyOpen, angle: $0.angle,
                     wasLaptopLike: bridge.hingeIsPartiallyOpen)
             } ?? false
             // A hinge reports every small movement of a device held in the
             // hand. Only a change of posture is anything to act on.
-            guard bridge.hingeIsPartiallyOpen != isHalfOpen else { return }
+            guard bridge.hingeIsPartiallyOpen != isHalfOpen
+                || bridge.hingeIsClosed != isClosed else { return }
             bridge.hingeIsPartiallyOpen = isHalfOpen
+            bridge.hingeIsClosed = isClosed
+            self.session.devicePostureChanged(
+                to: DevicePosture.resolve(
+                    hingeIsClosed: isClosed, hingeIsLaptopLike: isHalfOpen))
             self.setNeedsLayout()
         }
         addInteraction(interaction)
@@ -561,6 +568,9 @@ public final class CanvasBridge {
     /// Whether a foldable device is being held half open like a laptop,
     /// with one half of the screen flat and the other standing.
     public internal(set) var hingeIsPartiallyOpen = false
+    /// Whether a foldable device is shut, with the session on the screen
+    /// outside.
+    public internal(set) var hingeIsClosed = false
     /// Where the picture and the controls go on the screen the canvas is
     /// on. Nil until the canvas has been laid out.
     public internal(set) var chromeLayout: SessionChromeLayout?
