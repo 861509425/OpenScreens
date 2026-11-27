@@ -481,12 +481,40 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
     }
 
     @objc private func handleThreeFingerPan(_ recognizer: UIPanGestureRecognizer) {
-        // Three fingers slide the zoomed picture around without touching the
-        // remote computer.
+        // Three fingers are the one gesture nothing else asks for: a finger
+        // taps and clicks, two fingers scroll and zoom. So they either slide
+        // the zoomed picture about, or do the same thing on the Mac that they
+        // do on a Mac's own trackpad.
+        if sendsMacGesturesForThreeFingerSwipes {
+            sendMacGestureSwipe(recognizer)
+            return
+        }
         guard recognizer.state == .changed else { return }
         let translation = recognizer.translation(in: self)
         recognizer.setTranslation(.zero, in: self)
         session.viewport.pan(by: CGSize(width: translation.x, height: translation.y))
+    }
+
+    /// Whether three fingers belong to the Mac rather than to the picture.
+    private var sendsMacGesturesForThreeFingerSwipes: Bool {
+        session.settings.threeFingerSwipes == .macGestures && session.computer.kind.isApple
+    }
+
+    /// Sends the system gesture a completed three-finger swipe stands for.
+    ///
+    /// Nothing is sent while the swipe is still on its way: the same three
+    /// fingers that meant Mission Control can end halfway to it, and a Mac
+    /// answers every swipe it is given. Until the hand has finished, the
+    /// picture stays where it is.
+    private func sendMacGestureSwipe(_ recognizer: UIPanGestureRecognizer) {
+        guard recognizer.state == .ended else { return }
+        let translation = recognizer.translation(in: self)
+        recognizer.setTranslation(.zero, in: self)
+        guard let swipe = SwipeDirection.resolve(translation: translation),
+              let shortcut = session.settings.threeFingerSwipes.shortcut(
+                for: swipe, on: session.computer.kind) else { return }
+        haptic(.medium)
+        session.send(shortcut)
     }
 
     // MARK: Scrolling

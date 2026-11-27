@@ -147,6 +147,11 @@ struct ConnectionSettingsForm: View {
                     Text(mode.title).tag(mode)
                 }
             }
+            Picker("Three-Finger Swipes", selection: $settings.threeFingerSwipes) {
+                ForEach(ThreeFingerSwipeAction.allCases) { action in
+                    Text(action.title).tag(action)
+                }
+            }
             LabeledContent("Pointer Speed") {
                 Slider(value: $settings.pointerSpeed, in: 0.5...2.5, step: 0.1)
             }

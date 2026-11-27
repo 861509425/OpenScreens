@@ -44,6 +44,8 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
     /// Send system shortcuts (⌘Tab, ⌘Space, Mission Control…) to the remote
     /// computer while its window is focused.
     public var captureSystemShortcuts: Bool
+    /// What three fingers swiped over the screen do.
+    public var threeFingerSwipes: ThreeFingerSwipeAction
     /// Swap ⌘ and ⌃ for computers that are not Macs.
     public var swapCommandAndControl: Bool
 
@@ -81,6 +83,7 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         pointerSpeed: Double = 1.0,
         keyboardInput: KeyboardInputMode = .automatic,
         captureSystemShortcuts: Bool = true,
+        threeFingerSwipes: ThreeFingerSwipeAction = .panPicture,
         swapCommandAndControl: Bool = true,
         sharedClipboard: Bool = true,
         curtainOnConnect: Bool = false,
@@ -108,6 +111,7 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         self.pointerSpeed = pointerSpeed
         self.keyboardInput = keyboardInput
         self.captureSystemShortcuts = captureSystemShortcuts
+        self.threeFingerSwipes = threeFingerSwipes
         self.swapCommandAndControl = swapCommandAndControl
         self.sharedClipboard = sharedClipboard
         self.curtainOnConnect = curtainOnConnect
@@ -148,6 +152,7 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         pointerSpeed = try number(.pointerSpeed, in: 0.1...10, default: d.pointerSpeed)
         keyboardInput = try c.decodeIfPresent(KeyboardInputMode.self, forKey: .keyboardInput) ?? d.keyboardInput
         captureSystemShortcuts = try c.decodeIfPresent(Bool.self, forKey: .captureSystemShortcuts) ?? d.captureSystemShortcuts
+        threeFingerSwipes = try c.decodeIfPresent(ThreeFingerSwipeAction.self, forKey: .threeFingerSwipes) ?? d.threeFingerSwipes
         swapCommandAndControl = try c.decodeIfPresent(Bool.self, forKey: .swapCommandAndControl) ?? d.swapCommandAndControl
         sharedClipboard = try c.decodeIfPresent(Bool.self, forKey: .sharedClipboard) ?? d.sharedClipboard
         curtainOnConnect = try c.decodeIfPresent(Bool.self, forKey: .curtainOnConnect) ?? d.curtainOnConnect
