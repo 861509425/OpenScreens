@@ -200,7 +200,18 @@ public final class RemoteCanvasView: UIView {
         // What was given out, which while two layouts are undoing each
         // other is not the one just worked out.
         let layout = session.canvasBridge.chromeLayout ?? chromeLayout()
-        let insets = layout.pictureInsets
+        var insets = layout.pictureInsets
+        if session.canvasBridge.deckIsLaptop {
+            // Set down like a laptop, the half under the fold is the
+            // keyboard's and never the picture's: the desktop is made for
+            // the half above it and all of it is shown there.
+            insets.bottom = max(insets.bottom, session.canvasBridge.deckInset)
+            // And it goes all the way up. With only half the screen left, a
+            // strip kept clear of the sensor housing is too much to give
+            // away, and the housing over the middle of the menu bar is where
+            // a MacBook has its notch.
+            insets.top = 0
+        }
         // The desktop is sized for the screen with nothing covering it. A
         // keyboard or trackpad deck neither resizes the remote desktop,
         // which would be slow and would rearrange the user's windows, nor
@@ -538,6 +549,11 @@ public final class CanvasBridge {
     public var deckInset: CGFloat = 0
     /// Height at the bottom of the canvas that the picture should stay above.
     public var bottomObstruction: CGFloat { max(keyboardInset, deckInset) }
+    /// Whether the deck has the lower half of the screen to itself, as the
+    /// keyboard and trackpad of a laptop. The desktop is then made for the
+    /// half above it, the way a laptop's screen is all above its keyboard,
+    /// rather than for the whole screen with the deck over the bottom of it.
+    public var deckIsLaptop = false
     /// Whether the on-screen keyboard is up.
     public internal(set) var isKeyboardVisible = false
     /// Whether a hardware keyboard is attached.
@@ -590,8 +606,10 @@ public final class CanvasBridge {
         canvas?.clickAtPointer(button)
     }
 
-    public func deckScrolled(by delta: CGSize, phase: AppleScrollEvent.Phase) {
-        canvas?.scrollAtPointer(by: delta, phase: phase)
+    public func deckScrolled(
+        by delta: CGSize, phase: AppleScrollEvent.Phase, releaseVelocity: CGSize = .zero
+    ) {
+        canvas?.scrollAtPointer(by: delta, phase: phase, releaseVelocity: releaseVelocity)
     }
 
     public func deckDrag(began: Bool) {

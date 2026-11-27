@@ -384,11 +384,14 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
         }
     }
 
+    /// Clicks where the pointer already is, for a deck's trackpad.
     func clickAtPointer(_ button: PointerButtons) {
         guard session.canSendInput else { return }
         session.click(button, at: pointerLocation)
     }
 
+    /// Holds or lets go of the button where the pointer is, so a deck's
+    /// trackpad can drag.
     func setDragAtPointer(_ isDown: Bool) {
         guard session.canSendInput else { return }
         if isDown {
@@ -540,7 +543,12 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
         session.gesture(.ended, at: touchState.scrollPoint)
     }
 
-    func scrollAtPointer(by delta: CGSize, phase: AppleScrollEvent.Phase) {
+    /// Scrolls at the pointer, for two fingers on a deck's trackpad. A
+    /// scroll that ends with the fingers still moving coasts to a stop, as
+    /// it does on a Mac's own trackpad.
+    func scrollAtPointer(
+        by delta: CGSize, phase: AppleScrollEvent.Phase, releaseVelocity: CGSize = .zero
+    ) {
         switch phase {
         case .began:
             stopMomentum()
@@ -549,8 +557,11 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
             session.pointer(buttons: buttons, at: pointerLocation)
             session.gesture(.began, at: pointerLocation)
             session.scroll(by: delta, at: pointerLocation, phase: .began)
-        case .ended, .cancelled:
-            endScroll(cancelled: phase == .cancelled)
+        case .ended:
+            endScroll(cancelled: false)
+            startMomentum(velocity: releaseVelocity)
+        case .cancelled:
+            endScroll(cancelled: true)
         default:
             session.scroll(by: delta, at: touchState.scrollPoint, phase: .changed)
         }

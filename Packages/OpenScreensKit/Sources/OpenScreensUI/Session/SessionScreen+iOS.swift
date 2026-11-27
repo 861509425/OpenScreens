@@ -28,11 +28,17 @@ struct SessionScreen: View {
         return nil
     }
 
-    /// The trackpad deck appears when asked for, and by itself on a foldable
-    /// set down half open like a laptop.
+    /// The deck appears when asked for, and by itself on a foldable set down
+    /// half open like a laptop.
+    ///
+    /// A foldable set down like a laptop gets its keyboard and trackpad the
+    /// moment it is, without waiting for the connection: the lower half has
+    /// no picture on it, and an empty half would look broken. Only putting
+    /// it away while held that way puts it away.
     private func showsDeck(in size: CGSize) -> Bool {
+        if isLaptopLike(size) { return deckChoice ?? true }
         guard session.isConnected else { return false }
-        return deckChoice ?? isLaptopLike(size)
+        return deckChoice ?? false
     }
 
     /// Whether the device is stood up half open with the fold running across
@@ -45,15 +51,25 @@ struct SessionScreen: View {
     var body: some View {
         GeometryReader { geometry in
             let deckVisible = showsDeck(in: geometry.size)
-            let deckHeight = deckVisible ? deckHeight(in: geometry.size) : 0
+            let deckIsLaptop = deckVisible && isLaptopLike(geometry.size)
+            let deckHeight = deckVisible
+                ? deckHeight(in: geometry.size, safeArea: geometry.safeAreaInsets) : 0
 
             ZStack(alignment: .bottom) {
                 SessionView(session: session, onClose: onClose)
 
                 if deckVisible {
-                    TrackpadDeck(session: session)
-                        .frame(height: deckHeight)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    Group {
+                        if deckIsLaptop {
+                            // The whole half under the crease, made into the
+                            // keyboard and trackpad of a laptop.
+                            LaptopDeck(session: session)
+                        } else {
+                            TrackpadDeck(session: session)
+                        }
+                    }
+                    .frame(height: deckHeight)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.smooth(duration: 0.3), value: deckVisible)
@@ -61,9 +77,14 @@ struct SessionScreen: View {
                 // The picture goes down to the edge of the screen, and
                 // the deck stands on the part the system keeps clear.
                 bridge.deckInset = height > 0 ? height + geometry.safeAreaInsets.bottom : 0
+                bridge.deckIsLaptop = deckIsLaptop
                 bridge.isDeckVisible = height > 0
                 bridge.canvas?.setNeedsLayout()
                 bridge.canvas?.refreshCursorVisibility()
+            }
+            .onChange(of: deckIsLaptop) { _, isLaptop in
+                bridge.deckIsLaptop = isLaptop
+                bridge.canvas?.setNeedsLayout()
             }
             .overlay {
                 if session.isConnected {
@@ -89,9 +110,10 @@ struct SessionScreen: View {
         // Dock, its menu bar. A swipe for the system takes a second try.
         .defersSystemGestures(on: .all)
         .onChange(of: bridge.hingeIsPartiallyOpen) { _, isHalfOpen in
-            // Turning the deck away lasts for as long as the device is held
-            // the way that brought it out.
-            if !isHalfOpen, deckChoice == false {
+            // Set down like a laptop, the keyboard comes out whatever was
+            // chosen before; turning it away lasts for as long as the device
+            // is held that way.
+            if isHalfOpen || deckChoice == false {
                 deckChoice = nil
             }
         }
@@ -121,10 +143,16 @@ struct SessionScreen: View {
         }
     }
 
-    private func deckHeight(in size: CGSize) -> CGFloat {
+    private func deckHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         if isLaptopLike(size) {
-            // The fold runs across the middle; the deck takes the lower half.
-            return size.height / 2
+            // The fold runs across the middle of the screen, which is not
+            // the middle of the part the system keeps clear: the two ends of
+            // the screen keep different amounts back. So the half below it
+            // is measured from the edges of the screen, and given to the
+            // keyboard and trackpad, so that the picture stops above the
+            // crease and the keys start below it.
+            let screenHeight = size.height + safeArea.top + safeArea.bottom
+            return max(screenHeight / 2 - safeArea.bottom, 0)
         }
         return min(max(size.height * 0.36, 220), 360)
     }
