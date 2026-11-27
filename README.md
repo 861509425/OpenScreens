@@ -134,6 +134,49 @@ to the same Macs. What OpenScreens adds:
 - Live statistics: mode, size, frame rate, bitrate, loss, and how the
   connection is protected.
 
+**A folding iPhone, and a screen plugged into one**
+
+- **Stood up half open, the phone is a laptop.** With the fold across the
+  screen, the desktop is made for the half standing up and fills it, and
+  the half lying down becomes a MacBook's keyboard and trackpad, there the
+  moment the phone is stood up. The keys are held for as long as they are
+  touched, so a shortcut is one too: hold ⌘ and tap C, or hold ⌘ and step
+  through the app switcher with Tab. A modifier tapped on its own waits
+  for the next key, and tapped twice stays on. With no function row, fn
+  and the number row give Escape and F1 to F12.
+- **All of the lower half is the trackpad**, edge to edge, though only its
+  middle is drawn as one. One finger moves and clicks, two scroll and
+  right-click, a pinch zooms with ⌘+ and ⌘−, three tap to look a word up,
+  and three or four swipe for Mission Control, App Exposé and Spaces.
+- **Each way of holding it can keep its own answers** — how touches drive
+  the pointer, whether the desktop is sized for the screen or for any Mac
+  window, and whether the trackpad deck is out — under **Folding** in a
+  computer's settings, on a phone whose hinge says how it is held. They
+  are laid over the computer's own settings instead of changing them, so
+  unfolding cannot leave the folded choices saved behind. Nothing is
+  decided for you until you set it, or ask for the suggested answers.
+- **A fold is waited out.** Folding passes the window through a run of
+  sizes; while it does, the request for a desktop to match waits until
+  the size has stopped changing, rather than asking the Mac for each.
+- **Three-finger swipes can drive the Mac** instead of moving the picture:
+  up for Mission Control, down for App Exposé, sideways for the next or
+  previous Space. Off until it is turned on.
+- **A display on the phone's cable takes the desktop** while a computer is
+  open, at that display's size, with the pointer drawn on it. The phone
+  becomes the trackpad, as wide as it is held, with its own keyboard a tap
+  away, and a keyboard paired with the phone types there too. What has to
+  be read or answered — signing in, a computer that could not be reached
+  — stays on the phone, which is the half in your hand.
+
+<sub>Tried by its contributor on an iPhone Duo, folded, half open and stood
+up like a laptop, and with a display on the end of a cable. There, going
+from the inner screen to the outer one with a display attached closed the
+app once, which has not been seen again or explained; in the Simulator's
+iPhone Duo, shut and opened again six times with its external screen
+attached, it went on running. The hinge is read from iOS 27.1, and a
+display is asked for from iOS 27; below those, folding changes nothing
+and the app leaves displays to the system.</sub>
+
 **Keeping up to date**
 
 - **The Mac app updates itself.** A new version is announced above the
