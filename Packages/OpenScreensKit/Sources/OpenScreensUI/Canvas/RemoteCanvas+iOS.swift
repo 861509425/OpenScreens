@@ -357,11 +357,18 @@ public final class RemoteCanvasView: UIView {
         guard session.isConnected, !session.settings.observeOnly,
               session.engine.activeCursorRendering == .client,
               session.engine.remoteCursorPresence != .hidden else { return false }
+        // On a display of its own nothing touches the picture, and the
+        // pointer is the only way to see where the trackpad has put it.
+        if isOnExternalDisplay { return true }
         // In touch mode the finger is the pointer; drawing one as well only
         // helps when something is hovering or a relative mode is in use.
         return session.settings.touchInput == .trackpad
             || isHoveringWithPointer
             || session.canvasBridge.isDeckVisible
+    }
+
+    private var isOnExternalDisplay: Bool {
+        window?.windowScene?.session.role == .windowExternalDisplayNonInteractive
     }
 
     private func applyCursor() {
@@ -519,7 +526,9 @@ public final class RemoteCanvasView: UIView {
     private func installHingeObserver() {
         guard #available(iOS 27.1, *) else { return }
         let interaction = UIHingeInteraction { [weak self] _, update in
-            guard let self else { return }
+            // How the phone is folded says nothing about a desktop drawn on
+            // a display of its own.
+            guard let self, !self.isOnExternalDisplay else { return }
             let bridge = self.session.canvasBridge
             let hinge = update.hinge
             let isClosed = hinge?.status == .closed
@@ -530,9 +539,11 @@ public final class RemoteCanvasView: UIView {
             } ?? false
             // The first report says how the device is held, even when that
             // is open; no report, or none any more, says nothing.
-            self.session.devicePostureChanged(to: hinge.map { _ in
+            let posture = hinge.map { _ in
                 DevicePosture.resolve(hingeIsClosed: isClosed, hingeIsLaptopLike: isHalfOpen)
-            })
+            }
+            bridge.hingePosture = posture
+            self.session.devicePostureChanged(to: posture)
             // A hinge reports every small movement of a device held in the
             // hand. Only a change of posture is anything to act on.
             guard bridge.hingeIsPartiallyOpen != isHalfOpen
@@ -573,6 +584,10 @@ public final class CanvasBridge {
     /// Whether a foldable device is shut, with the session on the screen
     /// outside.
     public internal(set) var hingeIsClosed = false
+    /// How the phone is held, as its hinge last said, or nil where it has
+    /// said nothing. A session on a display of its own is not told, and
+    /// is told again from this when the desktop comes back to the phone.
+    public internal(set) var hingePosture: DevicePosture?
     /// Where the picture and the controls go on the screen the canvas is
     /// on. Nil until the canvas has been laid out.
     public internal(set) var chromeLayout: SessionChromeLayout?
