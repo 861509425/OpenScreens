@@ -32,7 +32,14 @@ struct SessionScreen: View {
     /// set down half open like a laptop.
     private func showsDeck(in size: CGSize) -> Bool {
         guard session.isConnected else { return false }
-        return deckChoice ?? (bridge.hingeIsPartiallyOpen && size.width > size.height)
+        return deckChoice ?? isLaptopLike(size)
+    }
+
+    /// Whether the device is stood up half open with the fold running across
+    /// the screen, the way a laptop is. A half-open Duo turned on its side
+    /// is a book, not a laptop.
+    private func isLaptopLike(_ size: CGSize) -> Bool {
+        HingePosture.isLaptop(isHalfOpen: bridge.hingeIsPartiallyOpen, size: size)
     }
 
     var body: some View {
@@ -115,7 +122,7 @@ struct SessionScreen: View {
     }
 
     private func deckHeight(in size: CGSize) -> CGFloat {
-        if bridge.hingeIsPartiallyOpen, size.width > size.height {
+        if isLaptopLike(size) {
             // The fold runs across the middle; the deck takes the lower half.
             return size.height / 2
         }
