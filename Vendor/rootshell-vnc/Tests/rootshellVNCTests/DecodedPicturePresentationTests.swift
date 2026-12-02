@@ -48,6 +48,85 @@ final class DecodedPicturePresentationTests: XCTestCase {
         }
     }
 
+    // MARK: - A layer that cannot show the decoder's pictures
+
+    /// The layer showed the decoder's pictures wherever they were tried. On
+    /// a device where it does not, it fails with every one it is given, and
+    /// the pictures are then drawn again as BGRA first, as they always were
+    /// before: the cost of that is the old cost, and the screen is not black.
+    func testALayerThatKeepsFailingIsGivenThePicturesDrawnAgain() throws {
+        let renderer = VideoBandLayerRenderer()
+        renderer.setScreenSize(width: 64, height: 48)
+        renderer.layerHasFailed = { true }
+        var committed: [CVPixelBuffer] = []
+        renderer.onFrameCommitted = { buffer, _ in committed.append(buffer) }
+
+        for _ in 0..<5 {
+            renderer.setBands([7: try decodedPicture(width: 64, height: 48, colour: Self.orange)])
+        }
+
+        // The first was put on a layer that had failed before it came, and
+        // the three after it are what the layer failed with.
+        XCTAssertEqual(renderer.directCommitCount, 3)
+        XCTAssertFalse(renderer.showsDecodedPicturesAsTheyAre)
+        let last = try XCTUnwrap(committed.last)
+        XCTAssertEqual(CVPixelBufferGetPixelFormatType(last), kCVPixelFormatType_32BGRA)
+        try assertColour(of: last, atX: 32, y: 24, is: Self.orange)
+    }
+
+    /// A layer fails once when the app comes back from being put away. It is
+    /// emptied and goes on, and that is no reason to draw every picture
+    /// again for the rest of the session.
+    func testALayerThatFailedOnceIsStillGivenThePicturesAsTheyAre() throws {
+        let renderer = VideoBandLayerRenderer()
+        renderer.setScreenSize(width: 64, height: 48)
+        var failures = [false, true, false, false, true, false, false, false]
+        renderer.layerHasFailed = { failures.isEmpty ? false : failures.removeFirst() }
+        var committed: [CVPixelBuffer] = []
+        renderer.onFrameCommitted = { buffer, _ in committed.append(buffer) }
+
+        var pictures: [CVPixelBuffer] = []
+        for _ in 0..<8 {
+            let picture = try decodedPicture(width: 64, height: 48, colour: Self.orange)
+            pictures.append(picture)
+            renderer.setBands([7: picture])
+        }
+
+        XCTAssertTrue(renderer.showsDecodedPicturesAsTheyAre)
+        XCTAssertEqual(renderer.directCommitCount, 8)
+        XCTAssertTrue(committed.last === pictures.last)
+    }
+
+    func testFailuresFarApartAreNotTakenForALayerThatCannotShowThePictures() throws {
+        let renderer = VideoBandLayerRenderer()
+        renderer.setScreenSize(width: 64, height: 48)
+        renderer.layerHasFailed = { true }
+        var now: UInt64 = 1_000_000_000
+        renderer.uptimeNanoseconds = { now }
+
+        for _ in 0..<12 {
+            renderer.setBands([7: try decodedPicture(width: 64, height: 48, colour: Self.orange)])
+            now += 6_000_000_000
+        }
+
+        XCTAssertTrue(renderer.showsDecodedPicturesAsTheyAre)
+        XCTAssertEqual(renderer.directCommitCount, 12)
+    }
+
+    func testALayerThatFailsWithStitchedPicturesIsNotCounted() throws {
+        let renderer = VideoBandLayerRenderer()
+        renderer.setScreenSize(width: 64, height: 48)
+        renderer.layerHasFailed = { true }
+
+        // A padded picture is clipped by the stitching, so what is on the
+        // layer when it fails is not the decoder's own.
+        for _ in 0..<5 {
+            renderer.setBands([7: try decodedPicture(width: 64, height: 56, colour: Self.orange)])
+        }
+
+        XCTAssertTrue(renderer.showsDecodedPicturesAsTheyAre)
+    }
+
     func testAPictureWithPaddingBelowTheDesktopIsStillClippedToIt() throws {
         let renderer = VideoBandLayerRenderer()
         renderer.setScreenSize(width: 64, height: 48)

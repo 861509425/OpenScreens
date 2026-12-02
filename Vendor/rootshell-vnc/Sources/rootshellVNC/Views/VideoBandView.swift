@@ -5,6 +5,7 @@ import CoreImage
 import QuartzCore
 import AVFoundation
 import VideoToolbox
+import RFBProtocol
 import RFBRendering
 import RFBTransport
 
@@ -259,13 +260,54 @@ public final class VideoBandLayerRenderer {
     /// was, with no stitched copy made of it.
     private(set) var directCommitCount: UInt64 = 0
 
+    /// Whether a whole picture is shown as the decoder made it. It is until
+    /// the layer has refused such pictures: from then on they are drawn
+    /// again as BGRA first, which is what every layer was given before.
+    ///
+    /// The layer showed the decoder's pictures on every display and in every
+    /// simulator they were tried on. This is for the ones they were not.
+    private(set) var showsDecodedPicturesAsTheyAre = true
+    private var lastCommitWasDecodedPicture = false
+    private var decodedPictureFailureCount = 0
+    private var firstDecodedPictureFailureNanos: UInt64 = 0
+    /// A layer fails once when the app comes back from being put away, and
+    /// is emptied and goes on. One that cannot show what it is given fails
+    /// with every picture.
+    private static let decodedPictureFailuresBeforeDrawingAgain = 3
+    private static let decodedPictureFailureWindowNanos: UInt64 = 10_000_000_000
+    private let log = VNCLogger(category: "VideoBandLayerRenderer")
+
+    /// What the tests put in the place of the layer's own word and of the
+    /// clock: they have no way to make a layer fail.
+    var layerHasFailed: (() -> Bool)?
+    var uptimeNanoseconds: () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }
+
+    private func noteLayerFailure() {
+        guard showsDecodedPicturesAsTheyAre, lastCommitWasDecodedPicture else { return }
+        let now = uptimeNanoseconds()
+        if decodedPictureFailureCount == 0
+            || now &- firstDecodedPictureFailureNanos > Self.decodedPictureFailureWindowNanos {
+            decodedPictureFailureCount = 0
+            firstDecodedPictureFailureNanos = now
+        }
+        decodedPictureFailureCount += 1
+        guard decodedPictureFailureCount >= Self.decodedPictureFailuresBeforeDrawingAgain else {
+            return
+        }
+        showsDecodedPicturesAsTheyAre = false
+        log.warning(
+            "The layer failed \(decodedPictureFailureCount) times with a decoded picture on it; "
+                + "pictures are drawn again as BGRA from here on")
+    }
+
     /// The one band, when it is the whole picture as the decoder made it.
     ///
     /// It has to be the picture's own size: a band with padding below the
     /// desktop is clipped by the stitching, and what is handed on afterwards
     /// has to be the desktop and no more.
     private func decodedWholePicture(width: Int, height: Int) -> CVPixelBuffer? {
-        guard bandBuffers.count == 1,
+        guard showsDecodedPicturesAsTheyAre,
+              bandBuffers.count == 1,
               let only = bandBuffers.first?.value,
               CVPixelBufferGetWidth(only) == width,
               CVPixelBufferGetHeight(only) == height,
@@ -278,15 +320,22 @@ public final class VideoBandLayerRenderer {
         let width = Int(screenWidth)
         let height = Int(screenHeight)
         guard width > 0, height > 0 else { return }
+        let videoRenderer = displayLayer.sampleBufferRenderer
+        let layerFailed = layerHasFailed?() ?? (videoRenderer.status == .failed)
+        if layerFailed {
+            noteLayerFailure()
+        }
         let frame: CVPixelBuffer
         if let decoded = decodedWholePicture(width: width, height: height) {
             frame = decoded
             directCommitCount &+= 1
+            lastCommitWasDecodedPicture = true
         } else if let composed = compositor.compose(
             bands: bandBuffers,
             width: width,
             height: height) {
             frame = composed
+            lastCommitWasDecodedPicture = false
         } else {
             return
         }
@@ -301,8 +350,7 @@ public final class VideoBandLayerRenderer {
         brightnessPresenter.setSource(frame, gain: brightnessGain)
         reconcilePresentationPath()
 
-        let videoRenderer = displayLayer.sampleBufferRenderer
-        if videoRenderer.status == .failed {
+        if layerFailed {
             videoRenderer.flush()
         }
         if let sampleBuffer = Self.makeDisplaySample(from: frame) {
