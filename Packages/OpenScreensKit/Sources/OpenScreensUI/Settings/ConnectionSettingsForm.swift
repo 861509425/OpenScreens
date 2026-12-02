@@ -182,7 +182,7 @@ struct ConnectionSettingsForm: View {
     /// had chosen the moment the device changed hands.
     private var foldingSection: some View {
         Section {
-            Picker("When The Phone Is", selection: $editedPosture) {
+            Picker("When the Phone Is", selection: $editedPosture) {
                 ForEach(DevicePosture.allCases) { posture in
                     Text(posture.title).tag(posture)
                 }
@@ -190,31 +190,33 @@ struct ConnectionSettingsForm: View {
             .pickerStyle(.segmented)
 
             Picker("Touch Controls", selection: postureTouchInput) {
-                Text("Leave As Set").tag(TouchInputMode?.none)
+                Text("Leave as Set").tag(TouchInputMode?.none)
                 ForEach(TouchInputMode.allCases) { mode in
                     Text(mode.title).tag(TouchInputMode?.some(mode))
                 }
             }
 
             Picker("Desktop Size", selection: postureMoreSpace) {
-                Text("Leave As Set").tag(Bool?.none)
+                Text("Leave as Set").tag(Bool?.none)
                 Text("Fit This Display").tag(Bool?.some(false))
                 Text("More Space").tag(Bool?.some(true))
             }
 
             Picker("Trackpad Deck", selection: postureDeck) {
-                Text("Leave As Set").tag(Bool?.none)
+                Text("Leave as Set").tag(Bool?.none)
                 Text("Out").tag(Bool?.some(true))
                 Text("Put Away").tag(Bool?.some(false))
             }
 
-            Button("Use These Answers For Every Posture") {
+            // Not the answers above for every posture: a set of answers for
+            // each of them that suits most people.
+            Button("Use the Suggested Answers") {
                 settings.postures = .foldableDefaults
             }
         } header: {
             Text("Folding")
         } footer: {
-            Text("What changes when the phone is held this way; anything left as set stays as it is above. Only a folding phone whose hinge the system reports has a way of being held, so on any other phone these answers are never used.")
+            Text("What changes when the phone is held this way; anything left as set stays as it is above. The suggested answers are Touch and a desktop that fits the screen folded, the deck out half open, and Trackpad with more space open. Only a phone whose hinge says how it is held uses these answers.")
         }
     }
 
