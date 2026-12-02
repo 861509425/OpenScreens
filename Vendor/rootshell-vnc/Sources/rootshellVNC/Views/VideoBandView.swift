@@ -5,6 +5,7 @@ import CoreImage
 import QuartzCore
 import AVFoundation
 import VideoToolbox
+import RFBRendering
 import RFBTransport
 
 /// GPU renderer for Apple's high-performance HEVC screen bands.
@@ -14,6 +15,10 @@ import RFBTransport
 /// single-surface model for compound HEVC; independent display layers can
 /// consume the change-gated bands at different times and expose seams or
 /// transiently incomplete surfaces even when every decoded band is clean.
+///
+/// A stream of one band that is the whole picture needs no stitching. When
+/// that band arrives as the decoder made it, it is shown as it is: nothing is
+/// drawn again and nothing is copied on the way to the screen.
 @MainActor
 public final class VideoBandLayerRenderer {
 
@@ -250,18 +255,47 @@ public final class VideoBandLayerRenderer {
         }
     }
 
+    /// How many of the frames committed were a decoded picture shown as it
+    /// was, with no stitched copy made of it.
+    private(set) var directCommitCount: UInt64 = 0
+
+    /// The one band, when it is the whole picture as the decoder made it.
+    ///
+    /// It has to be the picture's own size: a band with padding below the
+    /// desktop is clipped by the stitching, and what is handed on afterwards
+    /// has to be the desktop and no more.
+    private func decodedWholePicture(width: Int, height: Int) -> CVPixelBuffer? {
+        guard bandBuffers.count == 1,
+              let only = bandBuffers.first?.value,
+              CVPixelBufferGetWidth(only) == width,
+              CVPixelBufferGetHeight(only) == height,
+              HEVCDecoder.directlyShownPixelFormats.contains(
+                CVPixelBufferGetPixelFormatType(only)) else { return nil }
+        return only
+    }
+
     private func presentComposedFrame() {
         let width = Int(screenWidth)
         let height = Int(screenHeight)
-        guard width > 0, height > 0,
-              let frame = compositor.compose(
-                bands: bandBuffers,
-                width: width,
-                height: height) else { return }
+        guard width > 0, height > 0 else { return }
+        let frame: CVPixelBuffer
+        if let decoded = decodedWholePicture(width: width, height: height) {
+            frame = decoded
+            directCommitCount &+= 1
+        } else if let composed = compositor.compose(
+            bands: bandBuffers,
+            width: width,
+            height: height) {
+            frame = composed
+        } else {
+            return
+        }
 
         // The display renderer can retain an enqueued sample beyond this call.
         // Keep two explicit generations as well so neither Core Animation nor
         // Core Image can observe a pool surface after it has been recycled.
+        // A decoded picture is kept the same way, and the decoder makes its
+        // next ones in other surfaces for as long as this one is held.
         previousDisplayedBuffer = displayedBuffer
         displayedBuffer = frame
         brightnessPresenter.setSource(frame, gain: brightnessGain)
