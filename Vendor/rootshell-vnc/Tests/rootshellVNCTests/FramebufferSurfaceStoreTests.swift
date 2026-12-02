@@ -157,6 +157,39 @@ final class FramebufferSurfaceStoreTests: XCTestCase {
         }
     }
 
+    /// The pool lets a surface go when it has been unused for a second, and
+    /// the system gives the number it had to the next surface that is made.
+    /// A surface is known by what is written on it and not by its number,
+    /// so that a new and empty one is never taken for one that held the
+    /// picture and given only what changed.
+    func testASurfaceMadeAfterThePoolLetOneGoShowsTheFramebuffer() throws {
+        let width = 64, height = 64
+        let (framebuffer, renderer) = makeRenderer(width: width, height: height)
+        try renderer.applyRect(
+            rect: rawRect(0, 0, width, height),
+            data: solid(width, height, blue: 200, green: 150, red: 100))
+
+        // More surfaces held at once than the pool keeps.
+        var held: [CVPixelBuffer] = []
+        for _ in 0..<6 {
+            held.append(try XCTUnwrap(renderer.makeSurfaceFrame()))
+        }
+        held.removeAll()
+        // Long enough for the pool to let go of the ones it does not keep.
+        Thread.sleep(forTimeInterval: 1.6)
+
+        for step in 0..<7 {
+            try renderer.applyRect(
+                rect: rawRect(step, 0, 1, 1),
+                data: solid(1, 1, blue: 1, green: 2, red: 3))
+            let frame = try XCTUnwrap(renderer.makeSurfaceFrame())
+            held.append(frame)
+            XCTAssertEqual(
+                pixels(frame), expected(framebuffer, width: width, height: height),
+                "frame \(step) does not show the framebuffer")
+        }
+    }
+
     func testAnyMixOfUpdatesHeldForAnyNumberOfFramesShowsTheFramebuffer() throws {
         let width = 97, height = 61
         let (framebuffer, renderer) = makeRenderer(width: width, height: height)

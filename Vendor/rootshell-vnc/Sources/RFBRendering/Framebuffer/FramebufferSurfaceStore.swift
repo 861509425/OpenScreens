@@ -25,8 +25,21 @@ public final class FramebufferSurfaceStore {
     private var generation: UInt64 = 0
     /// What each recent frame changed, oldest first.
     private var history: [(generation: UInt64, damage: FramebufferDamage)] = []
-    /// The frame each surface was last brought up to date for.
-    private var surfaceGenerations: [IOSurfaceID: UInt64] = [:]
+    /// The frame a surface was last brought up to date for is written on
+    /// the surface itself, under this key.
+    ///
+    /// A table of surfaces by their numbers outlives the surfaces. The pool
+    /// lets a surface go when it has been unused for a second, the system
+    /// gives the number it had to the next surface that is made, and the
+    /// table then takes that new and empty surface for the one that held
+    /// the picture: it is given only what changed, and shows nothing else.
+    /// What is written on a surface goes when the surface does.
+    private static let stampKey = "com.rootshell.vnc.framebuffer-frame"
+    /// Which store wrote a stamp, and in which of its runs of frames. A run
+    /// ends whenever what is written on the surfaces is no longer to be
+    /// believed.
+    private let identity = UInt64.random(in: 1...UInt64(Int64.max))
+    private var run: UInt64 = 0
     private let colorSpace: CGColorSpace?
 
     /// Pixels copied for the most recent frame, for statistics and tests.
@@ -45,7 +58,7 @@ public final class FramebufferSurfaceStore {
         poolHeight = 0
         poolOrigin = (0, 0)
         history.removeAll(keepingCapacity: true)
-        surfaceGenerations.removeAll(keepingCapacity: true)
+        forgetSurfaces()
     }
 
     /// A surface holding the framebuffer as it is now.
@@ -96,11 +109,10 @@ public final class FramebufferSurfaceStore {
             return nil
         }
         let surface = CVPixelBufferGetIOSurface(buffer)?.takeUnretainedValue()
-        let surfaceID = surface.map(IOSurfaceGetID)
 
         var needed = FramebufferDamage.everything
-        if let surfaceID,
-           let known = surfaceGenerations[surfaceID],
+        if let surface,
+           let known = frame(writtenOn: surface),
            let oldest = history.first,
            known &+ 1 >= oldest.generation {
             needed = .nothing
@@ -140,14 +152,8 @@ public final class FramebufferSurfaceStore {
             let rows = min(rect.y + rect.height, shown.y + height) - max(rect.y, shown.y)
             return total + max(0, columns) * max(0, rows)
         }
-        if let surfaceID {
-            surfaceGenerations[surfaceID] = generation
-            if let oldest = history.first {
-                // A surface older than the history is copied whole anyway.
-                surfaceGenerations = surfaceGenerations.filter {
-                    $0.value &+ 1 >= oldest.generation
-                }
-            }
+        if let surface {
+            write(frame: generation, on: surface)
         }
         return buffer
     }
@@ -155,7 +161,23 @@ public final class FramebufferSurfaceStore {
     /// After a frame that could not be made, no surface's history can be
     /// trusted: the damage handed in was not applied to anything.
     private func forgetSurfaces() {
-        surfaceGenerations.removeAll(keepingCapacity: true)
+        run &+= 1
+    }
+
+    /// The frame this store brought the surface up to date for, in the run
+    /// of frames it is in now. Nil for a surface that is new, or was last
+    /// written in a run that has ended.
+    private func frame(writtenOn surface: IOSurfaceRef) -> UInt64? {
+        guard let stamp = IOSurfaceCopyValue(surface, Self.stampKey as CFString) as? [NSNumber],
+              stamp.count == 3,
+              stamp[0].uint64Value == identity,
+              stamp[1].uint64Value == run else { return nil }
+        return stamp[2].uint64Value
+    }
+
+    private func write(frame: UInt64, on surface: IOSurfaceRef) {
+        let stamp = [NSNumber(value: identity), NSNumber(value: run), NSNumber(value: frame)]
+        IOSurfaceSetValue(surface, Self.stampKey as CFString, stamp as CFArray)
     }
 
     private func tag(_ buffer: CVPixelBuffer, surface: IOSurfaceRef) {
