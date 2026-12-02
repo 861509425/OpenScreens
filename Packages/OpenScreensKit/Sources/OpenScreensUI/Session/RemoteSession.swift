@@ -953,6 +953,7 @@ public final class RemoteSession: Identifiable {
     public func apply(_ newSettings: ConnectionSettings) {
         let old = computer.settings
         guard newSettings != old else { return }
+        let wasInForce = settings
         computer.settings = newSettings
         if isSaved, persistsSettings {
             library.update(computer.id) { $0.settings = newSettings }
@@ -987,7 +988,7 @@ public final class RemoteSession: Identifiable {
         } else {
             engine.configuration.promptForLoginPasswordAtLoginWindow =
                 newSettings.offerPasswordAtLoginWindow
-            if newSettings.moreSpace != old.moreSpace {
+            if settings.moreSpace != wasInForce.moreSpace {
                 // The same connection, with a desktop of another size.
                 requestDisplaySize()
             }
@@ -1002,10 +1003,13 @@ public final class RemoteSession: Identifiable {
         }
     }
 
+    /// Changes the settings in force, as a session's own controls do, and
+    /// keeps each change where the setting came from: a folding phone's
+    /// answer for the way it is held, or the computer's own setting.
     public func update(_ edit: (inout ConnectionSettings) -> Void) {
-        var copy = computer.settings
-        edit(&copy)
-        apply(copy)
+        var inForce = settings
+        edit(&inForce)
+        apply(computer.settings.keeping(inForce, madeWhileHeld: devicePosture))
     }
 
     /// Adds a quick connection to the library.

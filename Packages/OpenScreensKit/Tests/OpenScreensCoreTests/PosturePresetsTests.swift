@@ -36,6 +36,52 @@ struct PosturePresetsTests {
         #expect(settings.postures.folded.touchInput == .touch)
     }
 
+    /// A change made while the phone is held a way is kept where the
+    /// setting in force came from: the posture's answer when it has one,
+    /// which would otherwise go on overruling the change.
+    @Test func aChangeIsKeptWhereTheSettingInForceCameFrom() {
+        var computer = ConnectionSettings(scaling: .fit, touchInput: .trackpad)
+        computer.postures.folded = PosturePresets.Preset(touchInput: .touch)
+
+        var inForce = computer.overlaid(for: .folded)
+        #expect(inForce.touchInput == .touch)
+        // Touch Mode switched in the session, and the picture filled.
+        inForce.touchInput = .trackpad
+        inForce.scaling = .fill
+        let kept = computer.keeping(inForce, madeWhileHeld: .folded)
+
+        #expect(kept.postures.folded.touchInput == .trackpad)
+        #expect(kept.overlaid(for: .folded).touchInput == .trackpad)
+        // Folded has no answer for scaling: that is the computer's own.
+        #expect(kept.scaling == .fill)
+        #expect(kept.postures.folded.isEmpty == false)
+        #expect(kept.postures.open.isEmpty)
+    }
+
+    @Test func aChangeToWhatThePostureLeavesAloneIsTheComputersOwn() {
+        var computer = ConnectionSettings(moreSpace: false, touchInput: .trackpad)
+        computer.postures.folded = PosturePresets.Preset(touchInput: .touch)
+
+        var inForce = computer.overlaid(for: .folded)
+        inForce.moreSpace = true
+        let kept = computer.keeping(inForce, madeWhileHeld: .folded)
+
+        #expect(kept.moreSpace)
+        #expect(kept.postures.folded.moreSpace == nil)
+        // And the folded phone's touch mode is not copied into the
+        // computer's own.
+        #expect(kept.touchInput == .trackpad)
+        #expect(kept.postures.folded.touchInput == .touch)
+    }
+
+    @Test func withoutAPostureAChangeIsTheComputersOwn() {
+        var computer = ConnectionSettings(touchInput: .trackpad)
+        computer.postures.open = PosturePresets.Preset(touchInput: .trackpad)
+        var edited = computer
+        edited.touchInput = .touch
+        #expect(computer.keeping(edited, madeWhileHeld: nil) == edited)
+    }
+
     @Test func theDeckIsNotASettingAndStaysWhereItWasPut() {
         var settings = ConnectionSettings(touchInput: .trackpad)
         settings.postures.halfOpen = PosturePresets.Preset(showsDeck: true)

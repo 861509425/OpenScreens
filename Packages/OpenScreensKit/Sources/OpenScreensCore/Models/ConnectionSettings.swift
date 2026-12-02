@@ -199,6 +199,32 @@ public struct ConnectionSettings: Codable, Hashable, Sendable {
         return copy
     }
 
+    /// What to keep when the settings in force while the device is held as
+    /// `posture` have been changed to `edited`, these being the computer's
+    /// own.
+    ///
+    /// A setting in force is either the computer's own or a posture's
+    /// answer, and a change is kept where the setting came from. Touch mode
+    /// switched while the phone is folded, when folded has an answer for it,
+    /// is the folded phone's touch mode from then on; kept as the computer's
+    /// own, the answer would go on overruling it. Anything the posture has
+    /// no answer for is the computer's own.
+    public func keeping(_ edited: ConnectionSettings, madeWhileHeld posture: DevicePosture?) -> ConnectionSettings {
+        guard let posture else { return edited }
+        var kept = edited
+        var answers = edited.postures[posture]
+        if answers.touchInput != nil {
+            answers.touchInput = edited.touchInput
+            kept.touchInput = touchInput
+        }
+        if answers.moreSpace != nil {
+            answers.moreSpace = edited.moreSpace
+            kept.moreSpace = moreSpace
+        }
+        kept.postures[posture] = answers
+        return kept
+    }
+
     /// Sensible starting settings for a kind of computer. Only Macs can use
     /// High Performance, so everything else starts in Standard. The desktop
     /// is asked to fit either way: a VNC server that can resize its desktop

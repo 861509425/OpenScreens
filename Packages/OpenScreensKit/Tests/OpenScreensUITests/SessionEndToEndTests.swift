@@ -788,6 +788,43 @@ struct SessionEndToEndTests {
         #expect(session.settings == session.computer.settings)
     }
 
+    /// The session's own controls change what is in force. With a folded
+    /// phone's answer in force, Touch Mode and More Space used to change the
+    /// computer's own settings, which the answer then overruled: the button
+    /// did nothing.
+    @Test func aSessionsControlsChangeWhatIsInForce() async throws {
+        let (session, server, model) = try await makeSession { computer in
+            computer.settings.postures.folded = PosturePresets.Preset(
+                touchInput: .touch, moreSpace: true)
+        }
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        session.devicePostureChanged(to: .folded)
+        #expect(session.settings.touchInput == .touch)
+
+        // What the Touch Mode button and the More Space switch do.
+        session.update { $0.touchInput = $0.touchInput == .trackpad ? .touch : .trackpad }
+        session.update { $0.moreSpace = false }
+        #expect(session.settings.touchInput == .trackpad)
+        #expect(!session.settings.moreSpace)
+
+        // Kept as the folded phone's answers, and saved as them.
+        let saved = try #require(model.library.computer(session.computer.id))
+        #expect(saved.settings.postures.folded.touchInput == .trackpad)
+        #expect(saved.settings.postures.folded.moreSpace == false)
+        #expect(saved.settings.touchInput == .trackpad)
+
+        // A setting folded has no answer for is the computer's own.
+        session.update { $0.scaling = .fill }
+        #expect(session.computer.settings.scaling == .fill)
+        session.devicePostureChanged(to: .open)
+        #expect(session.settings.scaling == .fill)
+    }
+
     @Test func endingASessionDisconnects() async throws {
         let (session, server, model) = try await makeSession()
         defer { server.stop() }
