@@ -61,6 +61,19 @@ press keys, write a report of the session — which is how most protocol work
 here was checked against real computers. `DebugAutomation.swift` lists the
 variables.
 
+## Translations
+
+The apps are in English and Simplified Chinese, and follow the system's
+language. Every string they show is in `Apps/Shared/Localizable.xcstrings`,
+the package's too, because the package looks its strings up in the app.
+After changing what the apps say, bring the catalog up to date: build both
+apps with `SWIFT_EMIT_LOC_STRINGS=YES`, then give `xcrun xcstringstool sync`
+that catalog, `AppShortcuts.xcstrings` beside it and the `.stringsdata`
+files both builds left for the app targets, `OpenScreensUI` and
+`OpenScreensCore`, all in one go: a string only one platform has would
+otherwise be marked stale. `TranslationTests` then fails until each new
+string has its Chinese.
+
 ## Making a release
 
 For whoever holds the keys. A release is a version in `Config/Base.xcconfig`,
