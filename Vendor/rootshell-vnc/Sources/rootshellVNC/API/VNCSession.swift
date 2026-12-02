@@ -2155,6 +2155,10 @@ public final class VNCSession {
                 download: await transport.supportsAppleFileDownload)
             await handleServerInit(serverInit)
 
+        case .framebufferUpdateDelivery:
+            // Nothing here depends on how updates are delivered yet.
+            break
+
         case .framebufferUpdate(let rects):
             // Returning the credit below requests the next incremental frame.
             // Keeping one update in flight prevents stale reference frames
