@@ -885,13 +885,12 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
     private var lastPoint = CGPoint.zero
     private var lastTime: CFTimeInterval = 0
     private var isDragging = false
+    /// Whether two fingers on the pad are scrolling or pinching, which is
+    /// decided once for each time they are put down.
+    private var twoFingers = TwoFingerGesture()
     private var isScrolling = false
-    /// How many steps of zoom the pinch under way has sent, in or out.
-    private var pinchSteps = 0
-    private var isPinching = false
-
-    /// How far apart the fingers go, as a factor, for each step of zoom.
-    private static let pinchStep: CGFloat = 1.25
+    private weak var scrollRecognizer: UIPanGestureRecognizer?
+    private weak var pinchRecognizer: UIPinchGestureRecognizer?
 
     init(session: RemoteSession) {
         self.session = session
@@ -922,10 +921,12 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
         scroll.maximumNumberOfTouches = 2
         scroll.delegate = self
         addGestureRecognizer(scroll)
+        scrollRecognizer = scroll
 
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
         pinch.delegate = self
         addGestureRecognizer(pinch)
+        pinchRecognizer = pinch
 
         let swipe = UIPanGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
         swipe.minimumNumberOfTouches = 3
@@ -1020,7 +1021,9 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
         switch recognizer.state {
         case .began:
             recognizer.setTranslation(.zero, in: self)
-            guard !isPinching else { return }
+            // Fingers that move together are a scroll, unless they were
+            // already taken for a pinch.
+            guard twoFingers.panBegan() else { return }
             isScrolling = true
             bridge.noteWorkOnRemoteScreen()
             bridge.deckScrolled(by: .zero, phase: .began)
@@ -1030,6 +1033,7 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
             guard isScrolling else { return }
             bridge.deckScrolled(by: CGSize(width: translation.x, height: translation.y), phase: .changed)
         case .ended:
+            defer { twoFingersMayHaveLifted() }
             guard isScrolling else { return }
             isScrolling = false
             let velocity = recognizer.velocity(in: self)
@@ -1037,6 +1041,7 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
                 by: .zero, phase: .ended,
                 releaseVelocity: CGSize(width: velocity.x, height: velocity.y))
         case .cancelled, .failed:
+            defer { twoFingersMayHaveLifted() }
             guard isScrolling else { return }
             isScrolling = false
             bridge.deckScrolled(by: .zero, phase: .cancelled)
@@ -1047,35 +1052,26 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
 
     /// Fingers drawn apart zoom in, as ⌘+ does in most apps, and drawn
     /// together zoom out, a step each time they have gone a little further.
+    /// Fingers already scrolling zoom nothing, however far they drift.
     @objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
         switch recognizer.state {
-        case .began:
-            pinchSteps = 0
-        case .changed:
-            let scale = max(recognizer.scale, 0.01)
-            if !isPinching, abs(log(scale)) > log(1.12) {
-                // A pinch, not a scroll: the fingers are moving apart or
-                // together more than they are moving across.
-                isPinching = true
-                if isScrolling {
-                    isScrolling = false
-                    bridge.deckScrolled(by: .zero, phase: .cancelled)
-                }
-            }
-            guard isPinching else { return }
-            let steps = Int(log(scale) / log(Self.pinchStep))
-            while pinchSteps < steps {
-                pinchSteps += 1
-                zoom(in: true)
-            }
-            while pinchSteps > steps {
-                pinchSteps -= 1
-                zoom(in: false)
+        case .began, .changed:
+            let steps = twoFingers.spread(to: recognizer.scale)
+            for _ in 0..<abs(steps) {
+                zoom(in: steps > 0)
             }
         default:
-            isPinching = false
-            pinchSteps = 0
+            twoFingersMayHaveLifted()
         }
+    }
+
+    /// Starts the next two fingers afresh once neither the scroll nor the
+    /// pinch is still following the last ones.
+    private func twoFingersMayHaveLifted() {
+        let following: [UIGestureRecognizer.State] = [.began, .changed]
+        if let scrollRecognizer, following.contains(scrollRecognizer.state) { return }
+        if let pinchRecognizer, following.contains(pinchRecognizer.state) { return }
+        twoFingers.end()
     }
 
     private func zoom(in zoomsIn: Bool) {
