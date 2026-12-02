@@ -1407,6 +1407,7 @@ public final class VNCSession {
         lastError = nil
         currentImage = nil
         framebufferPresenter.clear()
+        leftOverFramebufferPictureSize = nil
         remoteCursor = nil
         remoteCursorPresence = .undescribed
         negotiatedCursorRendering = nil
@@ -1501,6 +1502,7 @@ public final class VNCSession {
         renderer = nil
         currentImage = nil
         framebufferPresenter.clear()
+        leftOverFramebufferPictureSize = nil
         remoteCursor = nil
         remoteCursorPresence = .undescribed
         negotiatedCursorRendering = nil
@@ -2591,10 +2593,21 @@ public final class VNCSession {
     }
 
     public var presentedFramebufferSize: CGSize {
-        presentedFramebufferRegion?.size ?? CGSize(
+        if let leftOverFramebufferPictureSize {
+            return leftOverFramebufferPictureSize
+        }
+        return presentedFramebufferRegion?.size ?? CGSize(
             width: framebufferWidth,
             height: framebufferHeight)
     }
+
+    /// The size of the picture that a connection which has ended left on
+    /// the layer, until another picture replaces it or it is taken away.
+    ///
+    /// With the connection goes what was known of the displays, and the
+    /// picture of the one display that was chosen would be laid out in the
+    /// shape of all of them, stretched, for as long as a reconnect takes.
+    private var leftOverFramebufferPictureSize: CGSize?
 
     public var presentedVideoDisplayRegions: [CGRect] {
         let count = max(1, activeVideoDisplayCount)
@@ -3118,6 +3131,9 @@ public final class VNCSession {
         negotiatedContentEncryption = nil
         serverCapabilities = nil
         activeVideoDisplayCount = 1
+        if configuration.framebufferPresentation == .layer {
+            leftOverFramebufferPictureSize = framebufferPresenter.presentedPixelSize
+        }
         remoteDisplayRegions = []
         remoteDisplayRegionByID = [:]
         remoteDisplayRegionOrder = []
@@ -4446,6 +4462,7 @@ public final class VNCSession {
                 currentImage = nil
             }
             framebufferPresenter.present(surface)
+            leftOverFramebufferPictureSize = nil
             considerAppleLoginVisionFrame(
                 .pixelBuffer(surface),
                 source: "Standard framebuffer surface")
@@ -4465,6 +4482,7 @@ public final class VNCSession {
                 }
                 currentImage = image
             }
+            leftOverFramebufferPictureSize = nil
             considerAppleLoginVisionFrame(
                 .image(image),
                 source: "Standard framebuffer snapshot")

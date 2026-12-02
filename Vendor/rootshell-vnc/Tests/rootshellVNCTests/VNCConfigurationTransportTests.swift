@@ -1487,6 +1487,76 @@ extension VNCConfigurationTransportTests {
         session.disconnect()
     }
 
+    /// With a connection goes what was known of the displays. The picture
+    /// of the one display that was chosen stays on the layer while the
+    /// session reconnects, and has to stay in its own shape: laid out in
+    /// the shape of all the displays it would be stretched for as long as
+    /// the reconnect takes.
+    @MainActor
+    func testAPictureLeftByAConnectionKeepsItsShapeUntilAnotherReplacesIt() async throws {
+        let recorder = SuccessfulProviderRecorder(
+            width: 32, height: 8, recordsFramebufferUpdateRequests: true)
+        var configuration = VNCConfiguration(
+            videoQualityMode: .standard,
+            framebufferPresentation: .layer,
+            reconnectionPolicy: VNCReconnectionPolicy(
+                isEnabled: false,
+                maximumAttempts: 0))
+        configuration.transportProvider = { host, port in
+            recorder.makeConnection(host: host, port: port)
+        }
+        let session = VNCSession(configuration: configuration)
+        let presenter = session.framebufferPresenter
+        try await session.connect(credentials: VNCCredentials(
+            host: "shape.test", port: 5900, password: ""))
+        var completed = await waitUntil { session.connectionState.isConnected }
+        XCTAssertTrue(completed)
+        let first = try XCTUnwrap(recorder.createdConnections.first)
+
+        // Two displays side by side, and the first of them chosen.
+        await first.enqueueServerBytes(
+            Self.rawFramebufferUpdate(x: 0, y: 0, width: 16, height: 8, byte: 0x30)
+                + Self.rawFramebufferUpdate(x: 16, y: 0, width: 16, height: 8, byte: 0x90)
+                + Self.appleDisplayInfoFramebufferUpdate([
+                    AppleDisplayInfo(
+                        displayIndex: 0, originX: 0, originY: 0,
+                        width: 16, height: 8, flags: 0),
+                    AppleDisplayInfo(
+                        displayIndex: 1, originX: 16, originY: 0,
+                        width: 16, height: 8, flags: 0),
+                ]))
+        completed = await waitUntil {
+            presenter.presentedPixelSize == CGSize(width: 16, height: 8)
+        }
+        XCTAssertTrue(completed)
+        XCTAssertEqual(session.presentedFramebufferSize, CGSize(width: 16, height: 8))
+
+        XCTAssertTrue(session.reconnect(with: session.configuration))
+        completed = await waitUntil {
+            recorder.createdConnections.count == 2
+                && session.connectionState.isConnected
+        }
+        XCTAssertTrue(completed)
+        // The new connection has said nothing of its displays yet, and the
+        // old picture is still what is shown.
+        XCTAssertEqual(presenter.presentedPixelSize, CGSize(width: 16, height: 8))
+        XCTAssertEqual(
+            session.presentedFramebufferSize, CGSize(width: 16, height: 8),
+            "The picture of one display was laid out in the shape of both")
+
+        // Its first picture is of all it has, and is laid out as that.
+        let second = try XCTUnwrap(recorder.createdConnections.last)
+        await second.enqueueServerBytes(Self.rawFramebufferUpdate(
+            x: 0, y: 0, width: 32, height: 8, byte: 0x55))
+        completed = await waitUntil {
+            presenter.presentedPixelSize == CGSize(width: 32, height: 8)
+        }
+        XCTAssertTrue(completed)
+        XCTAssertEqual(session.presentedFramebufferSize, CGSize(width: 32, height: 8))
+
+        session.disconnect()
+    }
+
     /// Display information and an adaptive-codec base that covers the
     /// screen: what a Mac sends first, and what makes the session ask it to
     /// send updates as they happen.
