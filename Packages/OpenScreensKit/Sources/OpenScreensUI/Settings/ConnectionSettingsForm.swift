@@ -26,7 +26,11 @@ struct ConnectionSettingsForm: View {
         }
         controlSection
         #if os(iOS)
-        foldingSection
+        // Only a phone whose hinge says how it is held has a use for the
+        // answers, though they are kept with the computer on every device.
+        if DeviceHinge.shared.isReported {
+            foldingSection
+        }
         #endif
         keyboardSection
         privacySection
@@ -216,7 +220,7 @@ struct ConnectionSettingsForm: View {
         } header: {
             Text("Folding")
         } footer: {
-            Text("What changes when the phone is held this way; anything left as set stays as it is above. The suggested answers are Touch and a desktop that fits the screen folded, the deck out half open, and Trackpad with more space open. Only a phone whose hinge says how it is held uses these answers.")
+            Text("What changes when the phone is held this way; anything left as set stays as it is above. The suggested answers are Touch and a desktop that fits the screen folded, the deck out half open, and Trackpad with more space open.")
         }
     }
 
