@@ -102,8 +102,7 @@ public final class HEVCDecoder: @unchecked Sendable {
     ///   ``directlyShownPixelFormats`` is handed over as the decoder made it,
     ///   with the colour it was sent in and nothing copied. Otherwise, and
     ///   for a picture in any other format, each is first drawn again as
-    ///   BGRA, which the stitching of several bands into one picture is
-    ///   written for.
+    ///   BGRA.
     public init(
         frameCallback: @escaping FrameCallback,
         failureCallback: FailureCallback? = nil,

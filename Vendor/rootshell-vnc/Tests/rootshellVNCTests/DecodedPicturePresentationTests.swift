@@ -249,6 +249,29 @@ final class DecodedPicturePresentationTests: XCTestCase {
         XCTAssertEqual(format, kCVPixelFormatType_32BGRA)
     }
 
+    func testAStreamOfOneTileComesOutAsTheDecodersOwnPictures() throws {
+        let stream = try encodedPicture(width: 256, height: 128)
+
+        let picture = try pictureOut(of: stream, sentAsTiles: 1)
+
+        XCTAssertTrue(
+            HEVCDecoder.directlyShownPixelFormats.contains(
+                CVPixelBufferGetPixelFormatType(picture)))
+    }
+
+    /// The bands of a stream of several tiles are stitched into one
+    /// picture, and the stitching draws each from the decoder's format
+    /// itself. Drawn into BGRA first, every band was drawn twice.
+    func testAStreamOfSeveralTilesComesOutAsTheDecodersOwnPicturesToo() throws {
+        let stream = try encodedPicture(width: 256, height: 128)
+
+        let band = try pictureOut(of: stream, sentAsTiles: 4)
+
+        XCTAssertTrue(
+            HEVCDecoder.directlyShownPixelFormats.contains(
+                CVPixelBufferGetPixelFormatType(band)))
+    }
+
     /// A Mac's stream says its numbers are Display P3's. The picture the
     /// decoder draws from one has to show the colours that were sent, read
     /// as that picture says its own colours are.
@@ -682,6 +705,53 @@ final class DecodedPicturePresentationTests: XCTestCase {
         }
         XCTAssertFalse(picture.units.isEmpty)
         return picture
+    }
+
+    /// The picture that comes out of a video stream fed one encoded
+    /// picture, a packet for each of its units as a stream of one source
+    /// carries them.
+    private func pictureOut(
+        of stream: EncodedPicture,
+        sentAsTiles tiles: Int
+    ) throws -> CVPixelBuffer {
+        let handedOver = Collected<HandedOver>()
+        let arrived = expectation(description: "a picture comes out of the stream")
+        arrived.assertForOverFulfill = false
+        let manager = VideoStreamManager()
+        manager.startStream(
+            streamID: 1,
+            width: 256,
+            height: 128,
+            usesDecodingOrderNumbers: false,
+            numberOfTiles: tiles
+        ) { buffer, _ in
+            handedOver.set(HandedOver(picture: buffer))
+            arrived.fulfill()
+        }
+        defer { manager.stopStream() }
+
+        var sequence: UInt16 = 0
+        func send(_ unit: Data, endsThePicture: Bool) {
+            // Version 2, payload type 100, one timestamp, one source.
+            var packet = Data([
+                0x80, (endsThePicture ? 0x80 : 0) | 100,
+                UInt8(sequence >> 8), UInt8(sequence & 0xff),
+                0, 0, 0, 1,
+                0, 0, 0, 7,
+            ])
+            packet.append(unit)
+            sequence += 1
+            manager.feedRTPData(packet)
+        }
+        for set in [stream.videoParameters, stream.sequenceParameters, stream.pictureParameters] {
+            send(try XCTUnwrap(set), endsThePicture: false)
+        }
+        for (index, unit) in stream.units.enumerated() {
+            send(unit, endsThePicture: index == stream.units.count - 1)
+        }
+
+        wait(for: [arrived], timeout: 10)
+        return try XCTUnwrap(handedOver.value, "Nothing came out of the stream").picture
     }
 
     /// The pixel format of the picture a decoder hands over for a stream.

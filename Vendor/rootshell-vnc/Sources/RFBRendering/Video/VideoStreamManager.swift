@@ -1257,10 +1257,6 @@ public final class VideoStreamManager: @unchecked Sendable {
         frameCallback: @escaping FrameCallback
     ) -> HEVCDecoder {
         let orderer = DecodedFrameOrderer(callback: frameCallback)
-        // One tile is the whole picture, and it can be shown as the decoder
-        // made it. Several are bands that are stitched into one picture
-        // first, and they are drawn as BGRA for that as they always were.
-        let isOnePicture = numberOfTiles == 1
         return HEVCDecoder(
             frameCallback: { [weak self] pixelBuffer, pts, frameTag in
                 guard let result = self?.recordDecoderOutput(
@@ -1287,7 +1283,12 @@ public final class VideoStreamManager: @unchecked Sendable {
                     presentationTime: pts,
                     ssrc: frameTag)
             },
-            deliversDecodedPictures: isOnePicture)
+            // One tile is the whole picture and is shown as the decoder
+            // made it. Several are bands, and the stitching that makes one
+            // picture of them draws each from the decoder's format itself:
+            // drawing them into BGRA first was a second drawing of every
+            // band, for nothing.
+            deliversDecodedPictures: true)
     }
 
     private func logMultiNALAccessUnitIfNeeded(don: UInt16, count: Int) {
