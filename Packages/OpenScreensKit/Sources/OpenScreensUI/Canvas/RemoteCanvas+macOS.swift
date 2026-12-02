@@ -357,11 +357,27 @@ public final class RemoteCanvasView: NSView {
     public override func scrollWheel(with event: NSEvent) {
         guard let point = remotePoint(event) else { return }
         guard event.hasPreciseScrollingDeltas else {
-            // A notched mouse wheel: whole clicks.
-            let delta = event.scrollingDeltaY
-            guard delta != 0 else { return }
-            let steps = Int((delta > 0 ? delta.rounded(.up) : delta.rounded(.down)))
-            session.scrollWheel(steps: max(-8, min(8, steps)), at: point)
+            // A notched mouse wheel. The system has already turned the
+            // notches into lines and points with its acceleration applied,
+            // so pass its numbers on unchanged. A slow notch is one line
+            // but a single point, so lines cannot be worked out from points.
+            guard let wheel = event.cgEvent else { return }
+            func field(_ field: CGEventField) -> Int { Int(wheel.getIntegerValueField(field)) }
+            let lines = (field(.scrollWheelEventDeltaAxis2), field(.scrollWheelEventDeltaAxis1))
+            // Read as an integer, this field is already 16.16.
+            let fixed = (field(.scrollWheelEventFixedPtDeltaAxis2), field(.scrollWheelEventFixedPtDeltaAxis1))
+            let points = (field(.scrollWheelEventPointDeltaAxis2), field(.scrollWheelEventPointDeltaAxis1))
+            // An event that says nothing moves nothing, the pointer included.
+            guard lines != (0, 0) || fixed != (0, 0) || points != (0, 0) else { return }
+            // With Shift down this Mac has already turned the wheel
+            // sideways, and the other Mac has Shift down as well. What it
+            // makes of a sideways wheel then has not been seen, so nothing
+            // is sent, which is what Shift and the wheel always did here.
+            guard !event.modifierFlags.contains(.shift) else { return }
+            // A Mac scrolls whatever is under its own pointer, so put the
+            // pointer there first.
+            session.pointer(buttons: buttons, at: point)
+            session.scrollWheel(lines: lines, fixed: fixed, points: points, at: point)
             return
         }
 
