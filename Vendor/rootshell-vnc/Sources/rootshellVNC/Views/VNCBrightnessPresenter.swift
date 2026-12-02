@@ -111,15 +111,20 @@ final class VNCBrightnessPresenter {
 
     func setSource(_ pixelBuffer: CVPixelBuffer?, gain: Double) {
         latestSource = pixelBuffer.map { buffer in
-            // A stitched frame is BGRA that was drawn as sRGB and carries no
-            // word of it. A decoded picture says itself what its colours
-            // are, and is read as it says.
-            CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA
-                ? CIImage(cvPixelBuffer: buffer, options: [.colorSpace: sourceColorSpace])
-                : CIImage(cvPixelBuffer: buffer)
+            // A picture that says what its colours are is read as it says:
+            // a decoded one does, and so does a stitched one. One that says
+            // nothing is taken for sRGB.
+            Self.saysItsColours(buffer)
+                ? CIImage(cvPixelBuffer: buffer)
+                : CIImage(cvPixelBuffer: buffer, options: [.colorSpace: sourceColorSpace])
         }
         requestedGain = gain
         renderLatestSource()
+    }
+
+    private static func saysItsColours(_ buffer: CVPixelBuffer) -> Bool {
+        CVBufferCopyAttachment(buffer, kCVImageBufferCGColorSpaceKey, nil) != nil
+            || CVBufferCopyAttachment(buffer, kCVImageBufferColorPrimariesKey, nil) != nil
     }
 
     func setGain(_ gain: Double) {

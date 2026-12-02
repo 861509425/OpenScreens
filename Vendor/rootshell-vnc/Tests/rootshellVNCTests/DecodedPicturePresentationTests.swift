@@ -86,6 +86,51 @@ final class DecodedPicturePresentationTests: XCTestCase {
         try assertColour(of: frame, atX: 32, y: 36, is: Self.teal)
     }
 
+    func testAStitchedPictureSaysItsColoursAreDisplayP3() throws {
+        let renderer = VideoBandLayerRenderer()
+        renderer.setScreenSize(width: 64, height: 48)
+        var committed: CVPixelBuffer?
+        renderer.onFrameCommitted = { buffer, _ in committed = buffer }
+
+        renderer.setBands([
+            10: try decodedPicture(width: 64, height: 24, colour: Self.orange),
+            11: try decodedPicture(width: 64, height: 24, colour: Self.teal),
+        ])
+
+        let frame = try XCTUnwrap(committed)
+        let primaries = try XCTUnwrap(
+            CVBufferCopyAttachment(frame, kCVImageBufferColorPrimariesKey, nil))
+        let transfer = try XCTUnwrap(
+            CVBufferCopyAttachment(frame, kCVImageBufferTransferFunctionKey, nil))
+        XCTAssertTrue(CFEqual(primaries, kCVImageBufferColorPrimaries_P3_D65), "\(primaries)")
+        XCTAssertTrue(CFEqual(transfer, kCVImageBufferTransferFunction_sRGB), "\(transfer)")
+        XCTAssertNil(
+            CVBufferCopyAttachment(frame, kCVImageBufferCGColorSpaceKey, nil),
+            "Said twice, a display layer acts on it twice")
+    }
+
+    /// The red of Display P3 is a colour sRGB has no numbers for. A Mac
+    /// sends its screen as Display P3, and stitching must not bring what it
+    /// sent down to sRGB.
+    func testAStitchedPictureKeepsAColourThatSRGBCannotHold() throws {
+        let renderer = VideoBandLayerRenderer()
+        renderer.setScreenSize(width: 64, height: 48)
+        var committed: CVPixelBuffer?
+        renderer.onFrameCommitted = { buffer, _ in committed = buffer }
+        let fullRed = Colour(red: 1, green: 0, blue: 0)
+
+        renderer.setBands([
+            10: try decodedPicture(
+                width: 64, height: 24, colour: fullRed, saysDisplayP3: true),
+            11: try decodedPicture(
+                width: 64, height: 24, colour: Self.orange, saysDisplayP3: true),
+        ])
+
+        let frame = try XCTUnwrap(committed)
+        try assertColour(of: frame, atX: 32, y: 12, is: fullRed, asDisplayP3: true)
+        try assertColour(of: frame, atX: 32, y: 36, is: Self.orange, asDisplayP3: true)
+    }
+
     /// A picture of ten bits a sample is drawn again as BGRA by the decoder,
     /// and what was drawn again goes the way it always went.
     func testAPictureThatWasDrawnAgainAsBGRAIsStitchedAsItAlwaysWas() throws {
@@ -204,6 +249,23 @@ final class DecodedPicturePresentationTests: XCTestCase {
         XCTAssertEqual(format, kCVPixelFormatType_32BGRA)
     }
 
+    /// A Mac's stream says its numbers are Display P3's. The picture the
+    /// decoder draws from one has to show the colours that were sent, read
+    /// as that picture says its own colours are.
+    func testAPictureTheDecoderDrewAgainShowsTheColoursThatWereSent() throws {
+        let stream = try encodedPicture(width: 256, height: 128, saysDisplayP3: true)
+        let asDecoded = try decodedPicture(of: stream, deliversDecodedPictures: true)
+        let primaries = CVBufferCopyAttachment(asDecoded, kCVImageBufferColorPrimariesKey, nil)
+        guard let primaries, CFEqual(primaries, kCVImageBufferColorPrimaries_P3_D65) else {
+            throw XCTSkip("The encoder here would not say its stream is Display P3")
+        }
+
+        let drawnAgain = try decodedPicture(of: stream, deliversDecodedPictures: false)
+
+        XCTAssertEqual(CVPixelBufferGetPixelFormatType(drawnAgain), kCVPixelFormatType_32BGRA)
+        try assertColour(of: drawnAgain, atX: 128, y: 64, is: Self.orange, asDisplayP3: true)
+    }
+
     // MARK: - Pictures
 
     private struct Colour {
@@ -216,14 +278,17 @@ final class DecodedPicturePresentationTests: XCTestCase {
     private static let teal = Colour(red: 40.0 / 255, green: 180.0 / 255, blue: 150.0 / 255)
 
     /// A picture in one of the decoder's own formats, all of one colour,
-    /// that says of itself that its colours are sRGB's.
+    /// that says of itself whose its numbers are: sRGB's, or Display P3's
+    /// as a Mac's stream says.
     private func decodedPicture(
         width: Int,
         height: Int,
         colour: Colour,
-        format: OSType = kCVPixelFormatType_444YpCbCr8BiPlanarFullRange
+        format: OSType = kCVPixelFormatType_444YpCbCr8BiPlanarFullRange,
+        saysDisplayP3: Bool = false
     ) throws -> CVPixelBuffer {
-        let buffer = try emptyDecodedPicture(width: width, height: height, format: format)
+        let buffer = try emptyDecodedPicture(
+            width: width, height: height, format: format, saysDisplayP3: saysDisplayP3)
         let fullRange = format == kCVPixelFormatType_444YpCbCr8BiPlanarFullRange
             || format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
         let sample = Self.sample(of: colour, fullRange: fullRange)
@@ -294,7 +359,8 @@ final class DecodedPicturePresentationTests: XCTestCase {
     private func emptyDecodedPicture(
         width: Int,
         height: Int,
-        format: OSType
+        format: OSType,
+        saysDisplayP3: Bool = false
     ) throws -> CVPixelBuffer {
         var made: CVPixelBuffer?
         let attributes: [String: Any] = [
@@ -306,16 +372,24 @@ final class DecodedPicturePresentationTests: XCTestCase {
                 attributes as CFDictionary, &made),
             kCVReturnSuccess)
         let buffer = try XCTUnwrap(made)
+        Self.say(saysDisplayP3: saysDisplayP3, of: buffer)
+        return buffer
+    }
+
+    /// What a decoder says of a picture's colours.
+    private static func say(saysDisplayP3: Bool, of buffer: CVPixelBuffer) {
         CVBufferSetAttachment(
             buffer, kCVImageBufferColorPrimariesKey,
-            kCVImageBufferColorPrimaries_ITU_R_709_2, .shouldPropagate)
+            saysDisplayP3
+                ? kCVImageBufferColorPrimaries_P3_D65
+                : kCVImageBufferColorPrimaries_ITU_R_709_2,
+            .shouldPropagate)
         CVBufferSetAttachment(
             buffer, kCVImageBufferTransferFunctionKey,
             kCVImageBufferTransferFunction_sRGB, .shouldPropagate)
         CVBufferSetAttachment(
             buffer, kCVImageBufferYCbCrMatrixKey,
             kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
-        return buffer
     }
 
     /// One colour as the three samples of a BT.709 picture.
@@ -401,25 +475,22 @@ final class DecodedPicturePresentationTests: XCTestCase {
 
     // MARK: - Reading colours
 
+    /// Checks a colour of a picture, read as the picture says its colours
+    /// are and written as sRGB's numbers, or as Display P3's.
     private func assertColour(
         of buffer: CVPixelBuffer,
         atX x: Int,
         y: Int,
         is colour: Colour,
+        asDisplayP3: Bool = false,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws {
-        XCTAssertEqual(
-            CVPixelBufferGetPixelFormatType(buffer), kCVPixelFormatType_32BGRA,
-            file: file, line: line)
-        CVPixelBufferLockBaseAddress(buffer, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-        let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
-            .assumingMemoryBound(to: UInt8.self)
-        let pixel = base + y * CVPixelBufferGetBytesPerRow(buffer) + x * 4
-        assertAlike(
-            (Double(pixel[2]) / 255, Double(pixel[1]) / 255, Double(pixel[0]) / 255),
-            colour, file: file, line: line)
+        var made: CGImage?
+        VTCreateCGImageFromCVPixelBuffer(buffer, options: nil, imageOut: &made)
+        try assertColour(
+            of: try XCTUnwrap(made, file: file, line: line),
+            atX: x, y: y, is: colour, asDisplayP3: asDisplayP3, file: file, line: line)
     }
 
     private func assertColour(
@@ -427,13 +498,15 @@ final class DecodedPicturePresentationTests: XCTestCase {
         atX x: Int,
         y: Int,
         is colour: Colour,
+        asDisplayP3: Bool = false,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws {
         let context = try XCTUnwrap(CGContext(
             data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
             bytesPerRow: image.width * 4,
-            space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)),
+            space: try XCTUnwrap(CGColorSpace(
+                name: asDisplayP3 ? CGColorSpace.displayP3 : CGColorSpace.sRGB)),
             bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
                 | CGBitmapInfo.byteOrder32Little.rawValue))
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
@@ -501,7 +574,11 @@ final class DecodedPicturePresentationTests: XCTestCase {
 
     /// One picture as a High Performance stream carries it: the three
     /// parameter sets and the units of the picture itself.
-    private func encodedPicture(width: Int, height: Int) throws -> EncodedPicture {
+    private func encodedPicture(
+        width: Int,
+        height: Int,
+        saysDisplayP3: Bool = false
+    ) throws -> EncodedPicture {
         var made: VTCompressionSession?
         guard VTCompressionSessionCreate(
             allocator: kCFAllocatorDefault,
@@ -523,6 +600,18 @@ final class DecodedPicturePresentationTests: XCTestCase {
             value: kCFBooleanFalse)
 
         let source = try packedPicture(width: width, height: height, colour: Self.orange)
+        if saysDisplayP3 {
+            Self.say(saysDisplayP3: true, of: source)
+            VTSessionSetProperty(
+                session, key: kVTCompressionPropertyKey_ColorPrimaries,
+                value: kCVImageBufferColorPrimaries_P3_D65)
+            VTSessionSetProperty(
+                session, key: kVTCompressionPropertyKey_TransferFunction,
+                value: kCVImageBufferTransferFunction_sRGB)
+            VTSessionSetProperty(
+                session, key: kVTCompressionPropertyKey_YCbCrMatrix,
+                value: kCVImageBufferYCbCrMatrix_ITU_R_709_2)
+        }
         let encoded = Collected<CMSampleBuffer>()
         let status = VTCompressionSessionEncodeFrame(
             session,
@@ -600,11 +689,24 @@ final class DecodedPicturePresentationTests: XCTestCase {
         of stream: EncodedPicture,
         deliversDecodedPictures: Bool
     ) throws -> OSType {
-        let handedOver = Collected<OSType>()
+        CVPixelBufferGetPixelFormatType(try decodedPicture(
+            of: stream, deliversDecodedPictures: deliversDecodedPictures))
+    }
+
+    private struct HandedOver: @unchecked Sendable {
+        let picture: CVPixelBuffer
+    }
+
+    /// The picture a decoder hands over for a stream.
+    private func decodedPicture(
+        of stream: EncodedPicture,
+        deliversDecodedPictures: Bool
+    ) throws -> CVPixelBuffer {
+        let handedOver = Collected<HandedOver>()
         let arrived = expectation(description: "a picture is handed over")
         let decoder = HEVCDecoder(
             frameCallback: { buffer, _, _ in
-                handedOver.set(CVPixelBufferGetPixelFormatType(buffer))
+                handedOver.set(HandedOver(picture: buffer))
                 arrived.fulfill()
             },
             failureCallback: { _, _, _ in arrived.fulfill() },
@@ -617,6 +719,6 @@ final class DecodedPicturePresentationTests: XCTestCase {
             nalUnits: stream.units,
             presentationTime: CMTime(value: 0, timescale: 600))
         wait(for: [arrived], timeout: 10)
-        return try XCTUnwrap(handedOver.value, "The decoder handed nothing over")
+        return try XCTUnwrap(handedOver.value, "The decoder handed nothing over").picture
     }
 }

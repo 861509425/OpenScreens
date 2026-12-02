@@ -529,9 +529,11 @@ public final class HEVCDecoder: @unchecked Sendable {
 /// BGRA surface consumed by the public presentation path. This conversion must
 /// remain outside VideoToolbox: its requested-output conversion corrupts the
 /// dependent bands in Apple's compound screen-share stream.
+///
+/// The surface is drawn as ``DrawnPictureColour`` says and says so itself.
 private final class HEVCBandOutputConverter: @unchecked Sendable {
     private let context = CIContext(options: [.cacheIntermediates: false])
-    private let outputColorSpace = CGColorSpace(name: CGColorSpace.sRGB)
+    private let outputColorSpace = DrawnPictureColour.space
     private let lock = NSLock()
     private var pool: CVPixelBufferPool?
     private var poolWidth = 0
@@ -556,7 +558,12 @@ private final class HEVCBandOutputConverter: @unchecked Sendable {
             return nil
         }
 
+        // What the decoder's picture says of its colours is true of that
+        // picture and not of this one, which has been drawn into another
+        // range: carried over as it was, it made every later reader take
+        // these numbers for the wrong colours.
         CVBufferPropagateAttachments(source, destination)
+        DrawnPictureColour.mark(destination)
         let image = CIImage(cvPixelBuffer: source)
         context.render(
             image,

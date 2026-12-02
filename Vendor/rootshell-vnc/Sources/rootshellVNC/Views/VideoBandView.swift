@@ -402,10 +402,11 @@ public final class VideoBandLayerRenderer {
 /// compound HEVC pipeline. Input buffers are ordered by their monotonically
 /// assigned SSRCs, placed top-to-bottom, and cropped to the negotiated desktop
 /// height. Core Image performs both YCbCr/RGB conversion (when needed) and the
-/// GPU copy into one IOSurface-backed BGRA frame.
+/// GPU copy into one IOSurface-backed BGRA frame, which is drawn as
+/// ``DrawnPictureColour`` says and says so itself.
 private final class CompoundBandSurfaceCompositor {
     private let context = CIContext(options: [.cacheIntermediates: false])
-    private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)
+    private let colorSpace = DrawnPictureColour.space
     private var pool: CVPixelBufferPool?
     private var poolWidth = 0
     private var poolHeight = 0
@@ -459,6 +460,7 @@ private final class CompoundBandSurfaceCompositor {
             to: destination,
             bounds: outputBounds,
             colorSpace: colorSpace)
+        DrawnPictureColour.mark(destination)
         return destination
     }
 
