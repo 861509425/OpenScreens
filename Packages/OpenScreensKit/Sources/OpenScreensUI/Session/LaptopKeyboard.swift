@@ -328,6 +328,13 @@ final class LaptopKeyboardInput {
         modifierPresses.removeAll()
         fnIsHeld = false
         fnPress = nil
+        // Caps Lock too. A Mac has it on for as long as the key is reported
+        // down, and left on by a keyboard that has gone it would capitalise
+        // whatever is typed next, with no key on the screen saying so.
+        if capsLockIsOn {
+            capsLockIsOn = false
+            session.hardwareCapsLock(isOn: false)
+        }
     }
 
     // MARK: Keys and their places

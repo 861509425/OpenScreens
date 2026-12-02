@@ -155,4 +155,30 @@ struct LaptopKeyboardTests {
         #expect(input.pressedKeys.isEmpty)
         #expect(input.heldModifiers.isEmpty)
     }
+
+    /// Caps Lock turned on at the laptop keyboard is turned off when the
+    /// keyboard goes away. It used to stay on: on a Mac, which is sent Caps
+    /// Lock as a key held down, everything typed after it came out in
+    /// capitals with no key on the screen showing why.
+    @Test func capsLockIsTurnedOffWhenTheKeyboardGoesAway() async throws {
+        let (input, session, server, model) = try await makeKeyboard()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        #expect(await waitUntil { session.phase == .connected })
+
+        input.touchDown("caps")
+        input.touchUp("caps")
+        #expect(input.capsLockIsOn)
+        input.touchDown("a")
+        input.touchUp("a")
+        input.releaseAll()
+        #expect(!input.capsLockIsOn)
+        input.touchDown("a")
+        input.touchUp("a")
+
+        #expect(await server.waitForEvents { $0.contains(.key(keysym: 0x61, isDown: false)) })
+        #expect(keys(from: server) == ["+41", "-41", "+61", "-61"])
+    }
 }
