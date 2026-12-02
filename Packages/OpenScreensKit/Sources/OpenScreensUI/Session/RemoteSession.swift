@@ -227,7 +227,10 @@ public final class RemoteSession: Identifiable {
 
     /// The settings in force, which are the computer's own with whatever the
     /// way the device is being held has to say laid over them.
-    public var settings: ConnectionSettings { computer.settings.overlaid(for: devicePosture) }
+    public var settings: ConnectionSettings {
+        guard let devicePosture else { return computer.settings }
+        return computer.settings.overlaid(for: devicePosture)
+    }
 
     public var phase: Phase {
         if let hostKeyPrompt { return .awaitingHostKey(hostKeyPrompt) }
@@ -335,16 +338,22 @@ public final class RemoteSession: Identifiable {
     // MARK: - How the device is held
 
     /// How the device running this session is being held. The canvas sets it,
-    /// because the canvas is where the hinge is read; on a device with no
-    /// hinge to read it stays ``DevicePosture/open``.
-    public private(set) var devicePosture: DevicePosture = .open
+    /// because the canvas is where the hinge is read.
+    ///
+    /// Nil until a hinge has said, and so for good on a Mac, an iPad, a phone
+    /// that does not fold and one whose hinge the system does not report.
+    /// The answers for the ways a folding phone is held are never used on
+    /// those: a computer's settings go to every device it is synced to, and
+    /// a phone that is not folded is not therefore open.
+    public private(set) var devicePosture: DevicePosture?
 
-    /// The canvas has found the device held a different way.
+    /// The canvas has found the device held a different way, or no longer
+    /// has a hinge to ask.
     ///
     /// This is not an edit to the computer's settings, and nothing here saves
     /// it as one: the baseline stays what it was, and the posture's changes
     /// are read through ``settings`` for as long as it lasts.
-    public func devicePostureChanged(to posture: DevicePosture) {
+    public func devicePostureChanged(to posture: DevicePosture?) {
         guard posture != devicePosture else { return }
         let askedFor = minimumDesktopSize
         devicePosture = posture

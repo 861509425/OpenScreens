@@ -41,7 +41,8 @@ struct SessionScreen: View {
         if isLaptopLike(size) { return deckChoice ?? true }
         guard session.isConnected else { return false }
         if let deckChoice { return deckChoice }
-        return session.computer.settings.postures[session.devicePosture].showsDeck ?? false
+        guard let posture = session.devicePosture else { return false }
+        return session.computer.settings.postures[posture].showsDeck ?? false
     }
 
     /// Whether the device is stood up half open with the fold running across

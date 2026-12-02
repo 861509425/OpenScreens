@@ -739,7 +739,7 @@ struct SessionEndToEndTests {
 
         // Nothing has been said about how the device is held: a phone that
         // does not fold, or one whose hinge the system does not report.
-        #expect(session.devicePosture == .open)
+        #expect(session.devicePosture == nil)
         #expect(session.settings.touchInput == .trackpad)
 
         session.devicePostureChanged(to: .folded)
@@ -759,6 +759,33 @@ struct SessionEndToEndTests {
         session.devicePostureChanged(to: .open)
         #expect(session.settings.touchInput == .trackpad)
         #expect(session.settings.postures.folded.touchInput == .touch)
+    }
+
+    /// A computer's settings go to every device it is synced to. What they
+    /// say for a folding phone held open is not for a Mac, an iPad or a phone
+    /// that does not fold, which were all taken for open and given it.
+    @Test func aDeviceWhoseHingeHasSaidNothingUsesTheComputersOwnSettings() async throws {
+        let (session, server, model) = try await makeSession { computer in
+            computer.settings.postures = .foldableDefaults
+        }
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+
+        #expect(session.devicePosture == nil)
+        #expect(session.settings == session.computer.settings)
+        // Open, the suggested answers ask for more space.
+        #expect(!session.settings.moreSpace)
+
+        // Once a hinge says the phone is open, they are used,
+        session.devicePostureChanged(to: .open)
+        #expect(session.settings.moreSpace)
+        // and when there is no hinge to say any more, they are not.
+        session.devicePostureChanged(to: nil)
+        #expect(session.settings == session.computer.settings)
     }
 
     @Test func endingASessionDisconnects() async throws {

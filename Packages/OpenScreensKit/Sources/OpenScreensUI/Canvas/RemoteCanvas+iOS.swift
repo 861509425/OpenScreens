@@ -528,15 +528,17 @@ public final class RemoteCanvasView: UIView {
                     isPartiallyOpen: $0.status == .partiallyOpen, angle: $0.angle,
                     wasLaptopLike: bridge.hingeIsPartiallyOpen)
             } ?? false
+            // The first report says how the device is held, even when that
+            // is open; no report, or none any more, says nothing.
+            self.session.devicePostureChanged(to: hinge.map { _ in
+                DevicePosture.resolve(hingeIsClosed: isClosed, hingeIsLaptopLike: isHalfOpen)
+            })
             // A hinge reports every small movement of a device held in the
             // hand. Only a change of posture is anything to act on.
             guard bridge.hingeIsPartiallyOpen != isHalfOpen
                 || bridge.hingeIsClosed != isClosed else { return }
             bridge.hingeIsPartiallyOpen = isHalfOpen
             bridge.hingeIsClosed = isClosed
-            self.session.devicePostureChanged(
-                to: DevicePosture.resolve(
-                    hingeIsClosed: isClosed, hingeIsLaptopLike: isHalfOpen))
             self.setNeedsLayout()
         }
         addInteraction(interaction)
