@@ -85,7 +85,7 @@ public struct SettingsView: View {
 
     #if os(iOS)
     private func link<Destination: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         _ symbol: String,
         @ViewBuilder destination: @escaping () -> Destination
     ) -> some View {
@@ -229,12 +229,24 @@ private struct ShortcutEditor: View {
     @State var shortcut: RemoteShortcut
     let onSave: (RemoteShortcut) -> Void
 
-    private enum KeyKind: String, CaseIterable, Identifiable {
-        case character = "Character"
-        case special = "Special Key"
-        case function = "Function Key"
+    private enum KeyKind: CaseIterable, Identifiable {
+        case character, special, function
         var id: Self { self }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .character: "Character"
+            case .special: "Special Key"
+            case .function: "Function Key"
+            }
+        }
     }
+
+    /// A key of a keyboard. Not the "Key" that signs in to an SSH server,
+    /// which other languages say with another word.
+    private static let keyLabel = LocalizedStringResource(
+        "Key (of a keyboard)", defaultValue: "Key",
+        comment: "A key of a keyboard, as opposed to a key that signs in to a server.")
 
     @State private var keyKind = KeyKind.character
     @State private var character = "k"
@@ -265,10 +277,10 @@ private struct ShortcutEditor: View {
                     modifierToggle("⇧  Shift", .shift)
                     modifierToggle("⌘  Command / Windows", .command)
                 }
-                Section("Key") {
+                Section(Self.keyLabel) {
                     Picker("Type", selection: $keyKind) {
                         ForEach(KeyKind.allCases) { kind in
-                            Text(kind.rawValue).tag(kind)
+                            Text(kind.title).tag(kind)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -284,13 +296,13 @@ private struct ShortcutEditor: View {
                                 if value.count > 1 { character = String(value.suffix(1)) }
                             }
                     case .special:
-                        Picker("Key", selection: $special) {
+                        Picker(Self.keyLabel, selection: $special) {
                             ForEach(SpecialKey.allCases) { key in
                                 Text(key.title).tag(key)
                             }
                         }
                     case .function:
-                        Picker("Key", selection: $function) {
+                        Picker(Self.keyLabel, selection: $function) {
                             ForEach(1...20, id: \.self) { number in
                                 Text("F\(number)").tag(number)
                             }
@@ -370,7 +382,7 @@ struct PrivacySettingsPane: View {
         @Bindable var settings = model.settings
         Form {
             Section {
-                Toggle("Require \(BiometricGate.methodName) to Open", isOn: $settings.requiresAuthentication)
+                Toggle(BiometricGate.requirementTitle, isOn: $settings.requiresAuthentication)
                 Toggle("Remember What Each Screen Looked Like", isOn: $settings.savesSessionPreviews)
                 Button("Clear Saved Previews") {
                     model.previews.removeAll()
@@ -433,7 +445,7 @@ struct PrivacySettingsPane: View {
             isPresented: $isExporting,
             document: exportDocument,
             contentType: .json,
-            defaultFilename: "OpenScreens Library"
+            defaultFilename: String(localized: "OpenScreens Library")
         ) { _ in }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
@@ -442,7 +454,7 @@ struct PrivacySettingsPane: View {
             do {
                 try model.library.importBackup(Data(contentsOf: url), strategy: .merge)
             } catch {
-                importError = "That file is not an OpenScreens library backup."
+                importError = String(localized: "That file is not an OpenScreens library backup.")
             }
         }
         .alert("Couldn't Import", isPresented: Binding(
@@ -472,11 +484,12 @@ struct PrivacySettingsPane: View {
 
     private var syncStatus: String {
         switch model.sync.status {
-        case .disabled: "Off"
-        case .unavailable: "iCloud is not available on this device"
-        case .syncing: "Syncing…"
+        case .disabled: String(localized: "Off")
+        case .unavailable: String(localized: "iCloud is not available on this device")
+        case .syncing: String(localized: "Syncing…")
         case .idle(let lastSync):
-            lastSync.map { "Synced \($0.formatted(.relative(presentation: .named)))" } ?? "Up to date"
+            lastSync.map { String(localized: "Synced \($0.formatted(.relative(presentation: .named)))") }
+                ?? String(localized: "Up to date")
         case .failed(let message): message
         }
     }
@@ -486,7 +499,7 @@ struct PrivacySettingsPane: View {
         do {
             try model.library.importBackup(data, strategy: .merge)
         } catch {
-            importError = "That backup could not be read."
+            importError = String(localized: "That backup could not be read.")
         }
     }
 }
@@ -516,7 +529,7 @@ struct AboutPane: View {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "1"
-        return "Version \(short) (\(build))"
+        return String(localized: "Version \(short) (\(build))")
     }
 
     var body: some View {
@@ -555,7 +568,7 @@ struct AboutPane: View {
                     "rootshellVNC",
                     "RFB protocol engine with Apple Screen Sharing support. MIT License, © Rootshell LLC, Kit Knox.")
                 acknowledgement(
-                    "SwiftNIO and SwiftNIO SSH",
+                    String(localized: "SwiftNIO and SwiftNIO SSH"),
                     "Networking and SSH transport. Apache License 2.0, © Apple Inc. and the SwiftNIO project authors.")
                 acknowledgement(
                     "BigInt",
@@ -569,7 +582,7 @@ struct AboutPane: View {
         .formStyle(.grouped)
     }
 
-    private func acknowledgement(_ name: String, _ detail: String) -> some View {
+    private func acknowledgement(_ name: String, _ detail: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(name)
                 .font(.body.weight(.medium))

@@ -151,7 +151,7 @@ public struct LibraryView: View {
         }
     }
 
-    private var emptyDescription: String {
+    private var emptyDescription: LocalizedStringKey {
         switch activeFilter {
         case .favorites: "Mark a computer as a favorite to keep it here."
         case .recents: "Computers you connect to will appear here."
@@ -350,9 +350,9 @@ public struct LibraryView: View {
         if pendingDeletion.count == 1,
            let id = pendingDeletion.first,
            let computer = model.library.computer(id) {
-            return "Delete “\(computer.displayName)”?"
+            return String(localized: "Delete “\(computer.displayName)”?")
         }
-        return "Delete \(pendingDeletion.count) Computers?"
+        return String(localized: "Delete \(pendingDeletion.count) Computers?")
     }
 
     private func connect(
@@ -491,7 +491,7 @@ private struct EmptyLibraryView: View {
         .buttonStyle(.glassProminent)
     }
 
-    private func tip(_ symbol: String, _ text: String) -> some View {
+    private func tip(_ symbol: String, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol)
                 .foregroundStyle(.tint)

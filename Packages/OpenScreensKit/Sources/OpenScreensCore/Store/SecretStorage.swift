@@ -23,8 +23,12 @@ public struct SecretStorageError: LocalizedError, Equatable, Sendable {
     public let status: OSStatus
 
     public var errorDescription: String? {
-        let message = SecCopyErrorMessageString(status, nil) as String?
-        return "Keychain error \(status)" + (message.map { ": \($0)" } ?? "")
+        // The number as it is, not as a quantity is written.
+        let code = String(status)
+        guard let message = SecCopyErrorMessageString(status, nil) as String? else {
+            return String(localized: "Keychain error \(code)")
+        }
+        return String(localized: "Keychain error \(code): \(message)")
     }
 }
 

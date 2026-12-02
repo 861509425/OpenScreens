@@ -53,7 +53,7 @@ struct DiscoveredComputer: Identifiable, Hashable {
 
     /// What to show under the name.
     var subtitle: String {
-        guard let host else { return "Finding address…" }
+        guard let host else { return String(localized: "Finding address…") }
         return port == Computer.defaultPort ? host : "\(host):\(port)"
     }
 
@@ -89,7 +89,7 @@ enum MacModel {
             ("iMac", "iMac"),
             ("Macmini", "Mac mini"),
             ("MacPro", "Mac Pro"),
-            ("VirtualMac", "Virtual Mac"),
+            ("VirtualMac", String(localized: "Virtual Mac")),
         ]
         return families.first { identifier.hasPrefix($0.prefix) }?.name
     }
