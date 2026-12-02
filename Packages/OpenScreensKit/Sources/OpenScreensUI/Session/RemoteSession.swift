@@ -1520,6 +1520,9 @@ public final class RemoteSession: Identifiable {
             enableRemoteAudio: settings.remoteAudio,
             syncVideoToRemoteAudio: settings.syncVideoToAudio,
             promptForLoginPasswordAtLoginWindow: settings.offerPasswordAtLoginWindow,
+            // The canvases host the engine's own layer for the framebuffer,
+            // so a change to the screen copies what changed and no more.
+            framebufferPresentation: .layer,
             cursorRendering: settings.cursor == .local ? .client : .server,
             remoteSystem: .automatic,
             targetFrameRate: settings.frameRate,
