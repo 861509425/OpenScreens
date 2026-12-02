@@ -7089,7 +7089,12 @@ public actor TransportSession {
     /// Update per-SSRC reception counters used to build Receiver Reports.
     @discardableResult
     private func updateAppleMediaReceptionStats(ssrc: UInt32, sequence: UInt16) -> Bool {
-        var stats = appleMediaReceptionStats[ssrc] ?? AppleMediaReceptionStats()
+        // The counters are taken out of the table while they are changed.
+        // Left in, the sequence numbers kept with them were held in two
+        // places, and noting a packet copied all of them.
+        var stats = appleMediaReceptionStats.removeValue(forKey: ssrc)
+            ?? AppleMediaReceptionStats()
+        defer { appleMediaReceptionStats[ssrc] = stats }
         if !stats.recentSequences.insert(sequence) {
             return false
         }
@@ -7107,7 +7112,6 @@ public actor TransportSession {
             }
             stats.received &+= 1
         }
-        appleMediaReceptionStats[ssrc] = stats
         return true
     }
 
