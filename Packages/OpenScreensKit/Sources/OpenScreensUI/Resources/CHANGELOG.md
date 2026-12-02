@@ -3,6 +3,21 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.4.1
+
+- **A mouse wheel scrolls a Mac as far as it would at home.** However fast
+  a wheel was turned, a Mac moved a point for each of its clicks, and no
+  more than eight for one turn. It is now sent the wheel's own lines and
+  points and scrolls as it does for a wheel plugged into it, sideways too
+  for a wheel that tilts. On Windows, Linux and Raspberry Pi a button that
+  is held stays down while the wheel turns.
+- **Signing in to a Mac no longer fails once in a few hundred tries.** One
+  of the ways a Mac is signed in to, used when it offers nothing newer,
+  refused the right password about one time in 256.
+- On iPhone and iPad the keys of the trackpad deck tap when they are
+  pressed, and no longer whenever the deck is drawn again.
+- A computer's link is right when its user name has a colon in it.
+
 ## 1.4.0
 
 A release about speed, measured on the glass: which frames the display
