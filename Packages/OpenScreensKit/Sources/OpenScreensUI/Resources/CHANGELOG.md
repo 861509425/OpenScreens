@@ -18,7 +18,7 @@ repository for anyone to run.
   frames in ten never reached it. A frame is now shown when all of it has
   arrived: 95 to 99% of the frames reach the screen, where Apple's Screen
   Sharing, measured the same way on the same Mac, shows 84 to 94%.
-- **Standard takes half the processor it did**, and less: 29% of a core for
+- **Standard takes half the processor it did**, and less: 30% of a core for
   a still desktop of 3440 by 1440 where it was 73%, and 47% for scrolling
   where it was 98%. Only what changed is drawn, and not on the main thread.
   Windows, Linux and Raspberry Pi desktops are drawn the same way.

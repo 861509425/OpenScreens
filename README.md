@@ -153,7 +153,7 @@ Mac mini (M4) with a display of 3440 by 1440 at 50 Hz, connected to itself:
 |---|---|---|---|
 | **Standard:** frames shown | 59–86% | 95–99% | 84–94% |
 | Refreshes that show two frames at once | 6–38% | 0–2% | 6–16% |
-| The app, of one processor core | 73–98% | 29–49% | |
+| The app, of one processor core | 73–98% | 28–49% | |
 | **High Performance:** frames shown | 99.8% | 99.6–99.8% | not measured |
 | The app, of one processor core | 48–53% | 19–22% | |
 

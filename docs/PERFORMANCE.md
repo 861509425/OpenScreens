@@ -31,16 +31,16 @@ falls back to when High Performance cannot be had.
 |---|---|---|---|
 | **A still desktop** | | | |
 | Frames shown | 59–61% | 96–99% | 84–90% |
-| Refreshes showing two frames at once | 37–38% | 0.6–2.1% | 10–16% |
-| The app, of one processor core | 73% | 29–30% | |
+| Refreshes showing two frames at once | 37–38% | 0.4–2.1% | 10–16% |
+| The app, of one processor core | 73% | 28–32% | |
 | **Scrolling** | | | |
-| Frames shown | 84–86% | 95–96% | 91–94% |
+| Frames shown | 84–86% | 95–97% | 91–94% |
 | Refreshes showing two frames at once | 6–7% | 0.2–0.5% | 6–9% |
 | Frames three refreshes late, not two | 25–29% | 1–2% | none |
 | The app, of one processor core | 98% | 46–47% | |
 | **A moving picture** | | | |
-| Frames shown | 70–72% | 99% | 87–90% |
-| Refreshes showing two frames at once | 25–27% | 0–0.4% | 9–12% |
+| Frames shown | 70–72% | 98–99% | 87–90% |
+| Refreshes showing two frames at once | 25–27% | 0–0.5% | 9–12% |
 | The app, of one processor core | 83% | 47–49% | |
 
 Nearly every frame that was shown was shown two refreshes after the Mac
