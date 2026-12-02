@@ -825,6 +825,21 @@ struct SessionEndToEndTests {
         #expect(session.settings.scaling == .fill)
     }
 
+    /// A Mac that answered a small desktop with one of its own choosing is
+    /// asked for the size every Mac gives for as long as the app runs, when
+    /// it is connected to again as well.
+    @Test func aMacThatTurnedASmallDesktopDownIsAskedForMoreRoomWhenConnectedToAgain() {
+        let computer = Computer(
+            name: "Mac", host: "127.0.0.1", port: 5900, kind: .mac, settings: .defaults(for: .mac))
+        let small = RemoteSession.configuration(for: computer).matchClientMinimumPointSize
+        #expect(small == CGSize(width: 720, height: 600))
+
+        RemoteSession.refusesSmallDesktops.insert(computer.id)
+        defer { RemoteSession.refusesSmallDesktops.remove(computer.id) }
+        let again = RemoteSession.configuration(for: computer).matchClientMinimumPointSize
+        #expect(again == CGSize(width: 1024, height: 600))
+    }
+
     @Test func endingASessionDisconnects() async throws {
         let (session, server, model) = try await makeSession()
         defer { server.stop() }

@@ -167,7 +167,7 @@ public final class RemoteSession: Identifiable {
     /// Macs that answered a desktop sized for a small screen with one of
     /// their own choosing. For as long as the app runs they are asked for
     /// the size every Mac gives.
-    @ObservationIgnored private static var refusesSmallDesktops: Set<Computer.ID> = []
+    @ObservationIgnored static var refusesSmallDesktops: Set<Computer.ID> = []
     @ObservationIgnored private var didRunConnectActions = false
     @ObservationIgnored private var lastStatisticsSample: (pictures: [[UInt32: UInt64]], shown: UInt64, date: Date)?
     @ObservationIgnored private lazy var pointerHandler = TouchInputHandler(
@@ -620,6 +620,9 @@ public final class RemoteSession: Identifiable {
         // password stays here. Inside an SSH tunnel it is the SSH server's
         // key that says who is at the other end.
         configuration.requiresServerIdentity = !computer.ssh.isEnabled && isKnownByItsIdentity
+        // What the way the device is held asks for, which the computer's
+        // settings alone do not know.
+        configuration.matchClientMinimumPointSize = minimumDesktopSize
         return configuration
     }
 
@@ -1039,12 +1042,17 @@ public final class RemoteSession: Identifiable {
     /// The size every Mac makes a desktop of, however small the view.
     private static let roomyDesktopSize = ConnectionSettings(moreSpace: true).minimumDesktopSize
 
-    /// The smallest desktop to ask a Mac for: what the settings in force say,
-    /// unless the computer has turned a desktop of that size down before.
+    /// The smallest desktop to ask a Mac for: what `settings` say, unless the
+    /// computer has turned a desktop of that size down before.
+    private static func minimumDesktopSize(
+        for computer: Computer, settings: ConnectionSettings
+    ) -> CGSize {
+        refusesSmallDesktops.contains(computer.id) ? roomyDesktopSize : settings.minimumDesktopSize
+    }
+
+    /// The smallest desktop to ask a Mac for, from the settings in force.
     private var minimumDesktopSize: CGSize {
-        Self.refusesSmallDesktops.contains(computer.id)
-            ? Self.roomyDesktopSize
-            : settings.minimumDesktopSize
+        Self.minimumDesktopSize(for: computer, settings: settings)
     }
 
     /// Asks for displays that fit the view, once its size is known.
@@ -1682,7 +1690,8 @@ public final class RemoteSession: Identifiable {
             reconnectionPolicy: VNCReconnectionPolicy(isEnabled: settings.reconnectAutomatically))
         // What the remote Mac lists the displays it creates as.
         configuration.virtualDisplayName = "OpenScreens Display"
-        configuration.matchClientMinimumPointSize = computer.settings.minimumDesktopSize
+        configuration.matchClientMinimumPointSize = minimumDesktopSize(
+            for: computer, settings: computer.settings)
         return configuration
     }
 
