@@ -1,4 +1,5 @@
 import XCTest
+import RFBProtocol
 @testable import RFBRendering
 @testable import rootshellVNC
 
@@ -597,5 +598,52 @@ final class FramebufferPublishSchedulerTests: XCTestCase {
         }
         wait(0.1, on: queue)
         queue.sync { XCTAssertEqual(attempts.count, 1) }
+    }
+}
+
+/// Which pieces of an update have a place in the order a Mac sends them in.
+final class FramebufferRunOrderTests: XCTestCase {
+    private func rect(_ y: UInt16, _ encoding: Encoding) -> FramebufferRect {
+        FramebufferRect(x: 0, y: y, width: 16, height: 8, encoding: encoding)
+    }
+
+    /// An adaptive-codec record of the given kind: 0 draws an area afresh,
+    /// 1 refines one drawn before, 2 carries tables.
+    private func record(_ kind: UInt8) -> Data {
+        Data([0, 0, 0, 1, kind])
+    }
+
+    func testAnUpdateIsPlacedByThePiecesThatDrawAfresh() throws {
+        let tops = try XCTUnwrap(StandardFramebufferPresentationPolicy.runOrderTops([
+            (rect(40, .appleMultiVariantScreenshare), record(0)),
+            (rect(96, .raw), Data()),
+            (rect(200, .appleMultiVariantScreenshare), record(0)),
+        ]))
+        XCTAssertEqual(tops.first, 40)
+        XCTAssertEqual(tops.last, 200)
+    }
+
+    func testARefinementHasNoPlaceOfItsOwn() throws {
+        // A large piece is refined in bands, the last of them lower on the
+        // screen than the next piece of the same frame.
+        XCTAssertNil(StandardFramebufferPresentationPolicy.runOrderTops([
+            (rect(784, .appleMultiVariantScreenshare), record(1)),
+        ]))
+        let tops = try XCTUnwrap(StandardFramebufferPresentationPolicy.runOrderTops([
+            (rect(256, .appleMultiVariantScreenshare), record(0)),
+            (rect(784, .appleMultiVariantScreenshare), record(1)),
+        ]))
+        XCTAssertEqual(tops.first, 256)
+        XCTAssertEqual(tops.last, 256)
+    }
+
+    func testWhatDrawsNothingHasNoPlace() {
+        XCTAssertNil(StandardFramebufferPresentationPolicy.runOrderTops([
+            (rect(0, .appleMultiVariantScreenshare), record(2)),
+            (rect(0, .appleMultiVariantScreenshare), Data([0, 0])),
+            (rect(300, .cursor), Data()),
+            (rect(0, .desktopSize), Data()),
+        ]))
+        XCTAssertNil(StandardFramebufferPresentationPolicy.runOrderTops([]))
     }
 }
