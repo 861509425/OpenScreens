@@ -112,12 +112,16 @@ struct PosturePresetsTests {
         #expect(decoded.open.isEmpty)
     }
 
-    @Test func aTouchModeThisVersionDoesNotKnowIsReadAsTrackpad() throws {
+    /// A touch mode written by a newer version is no answer, where it used
+    /// to be read as an answer of Trackpad that nobody had given.
+    @Test func aTouchModeThisVersionDoesNotKnowIsNoAnswer() throws {
         let decoded = try JSONDecoder().decode(
             [PosturePresets.Preset].self,
-            from: Data(#"[{"touchInput":"palmGestures"},{}]"#.utf8))
-        #expect(decoded[0].touchInput == .trackpad)
-        #expect(decoded[1].isEmpty)
+            from: Data(#"[{"touchInput":"palmGestures","moreSpace":true},{"touchInput":"touch"},{}]"#.utf8))
+        #expect(decoded[0].touchInput == nil)
+        #expect(decoded[0].moreSpace == true)
+        #expect(decoded[1].touchInput == .touch)
+        #expect(decoded[2].isEmpty)
     }
 
     @Test func settingsCarryTheirPosturesThroughADocument() throws {

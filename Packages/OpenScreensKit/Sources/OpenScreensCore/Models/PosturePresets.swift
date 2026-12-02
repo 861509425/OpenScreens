@@ -28,6 +28,18 @@ public struct PosturePresets: Codable, Hashable, Sendable {
             self.showsDeck = showsDeck
         }
 
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            // A touch mode written by a newer version is no answer here.
+            // Read as Trackpad, as the computer's own setting is, it would
+            // be an answer nobody gave, applied whenever the phone is held
+            // this way.
+            touchInput = try c.decodeIfPresent(String.self, forKey: .touchInput)
+                .flatMap(TouchInputMode.init(rawValue:))
+            moreSpace = try c.decodeIfPresent(Bool.self, forKey: .moreSpace)
+            showsDeck = try c.decodeIfPresent(Bool.self, forKey: .showsDeck)
+        }
+
         public var isEmpty: Bool {
             touchInput == nil && moreSpace == nil && showsDeck == nil
         }
