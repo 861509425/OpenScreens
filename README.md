@@ -149,7 +149,7 @@ Measured on the glass: a program reads, off the display itself, which of
 the other screen's frames a session showed, and how many refreshes late. A
 Mac mini (M4) with a display of 3440 by 1440 at 50 Hz, connected to itself:
 
-| | 1.3.0 | Now | Apple's Screen Sharing |
+| | 1.3.0 | 1.4.0 | Apple's Screen Sharing |
 |---|---|---|---|
 | **Standard:** frames shown | 59–86% | 95–99% | 84–94% |
 | Refreshes that show two frames at once | 6–38% | 0–2% | 6–16% |

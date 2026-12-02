@@ -20,14 +20,15 @@ Three loads: a **still desktop** where only a small block changes,
 measured one after the other on the same day. Where two figures are given
 they are the lowest and the highest of the runs.
 
-*Before* is 1.3.0. *Now* is the work that followed it, in December 2026.
+1.4.0 is the work that followed 1.3.0, and both were measured in December
+2026.
 
 ## Standard, with a Mac
 
 Standard is what every Mac speaks, Intel ones included, and what a session
 falls back to when High Performance cannot be had.
 
-| | 1.3.0 | Now | Apple's Screen Sharing |
+| | 1.3.0 | 1.4.0 | Apple's Screen Sharing |
 |---|---|---|---|
 | **A still desktop** | | | |
 | Frames shown | 59–61% | 96–99% | 84–90% |
@@ -64,7 +65,7 @@ of a core, is not set beside the app's.
 HEVC video from an Apple silicon Mac, at the display's fifty frames a
 second.
 
-| | 1.3.0 | Now |
+| | 1.3.0 | 1.4.0 |
 |---|---|---|
 | Frames shown, all three loads | 99.8% | 99.6–99.8% |
 | Refreshes late | 2 | 2 |
@@ -90,7 +91,7 @@ that was not grey was shown more vivid than it is: an orange of 200, 100,
 50 as 215, 91, 29. Largest difference from what the screen itself shows, of
 255, over twelve colours:
 
-| | 1.3.0 | Now |
+| | 1.3.0 | 1.4.0 |
 |---|---|---|
 | The display's own profile, colours that are not at full strength | 40 | 2 |
 | The display said to be Display P3 | 117 | 2 |
