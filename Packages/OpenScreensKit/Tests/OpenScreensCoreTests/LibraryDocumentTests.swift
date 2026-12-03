@@ -965,6 +965,37 @@ struct ComputerTests {
         #expect(ComputerKind.mac.isApple)
     }
 
+    @Test func aVNCComputerIsWrittenAsItWasBeforeThereWasRDP() throws {
+        let computer = Computer(name: "Studio", host: "studio.local", kind: .mac)
+        let encoded = try JSONEncoder().encode(computer)
+        let json = try #require(String(data: encoded, encoding: .utf8))
+        #expect(!json.contains("remoteProtocol"))
+        #expect(try JSONDecoder().decode(Computer.self, from: encoded) == computer)
+    }
+
+    @Test func aRemoteDesktopComputerKeepsItsProtocol() throws {
+        let computer = Computer(name: "PC", host: "office-pc", port: 3389, kind: .windows, remoteProtocol: .rdp)
+        let decoded = try JSONDecoder().decode(Computer.self, from: try JSONEncoder().encode(computer))
+        #expect(decoded.remoteProtocol == .rdp)
+        #expect(decoded == computer)
+        #expect(decoded.displayAddress == "office-pc")
+        #expect(decoded.signsInWithAccount)
+    }
+
+    @Test func aProtocolFromANewerVersionReadsAsVNC() throws {
+        let json = #"{"id":"6B0E7D52-9E8A-4C43-9B76-3C3D2E9E5F10","host":"h","remoteProtocol":"spice"}"#
+        #expect(try JSONDecoder().decode(Computer.self, from: Data(json.utf8)).remoteProtocol == .vnc)
+    }
+
+    @Test func windowsIsSuggestedRemoteDesktop() {
+        #expect(ScreenSharingProtocol.suggested(for: .windows) == .rdp)
+        for kind in ComputerKind.allCases where kind != .windows {
+            #expect(ScreenSharingProtocol.suggested(for: kind) == .vnc)
+        }
+        #expect(ScreenSharingProtocol.rdp.defaultPort == 3389)
+        #expect(ScreenSharingProtocol.vnc.defaultPort == Computer.defaultPort)
+    }
+
     @Test func everyOptionHasATitleAndCanBeStoredByItsRawValue() {
         #expect(Set(ComputerKind.allCases.map(\.title)).count == ComputerKind.allCases.count)
         #expect(ComputerKind.allCases.allSatisfy { !$0.symbolName.isEmpty })
