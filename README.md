@@ -117,6 +117,22 @@ on running. The hinge is read from iOS 27.1, and a display is asked for
 from iOS 27; below those, folding changes nothing and the app leaves
 displays to the system.</sub>
 
+## Picture in Picture
+
+<p align="center">
+  <img src="docs/images/ipad-picture-in-picture.png" width="760" alt="A session with a computer in Picture in Picture, floating over the Home Screen of an iPad">
+</p>
+
+Leave the app and the session comes with you, in a window over everything
+else: a build, a render or a download on the computer, kept in a corner
+while you do something else on your iPhone or iPad. The window shows the
+session's own picture as it is drawn. It opens from a session's controls,
+or by itself when you leave the app, as each computer's settings say, and
+a session runs on in the background only while its window is up.
+
+<sub>An iPad in the Simulator, with the demo server's drawn desktop in the
+window.</sub>
+
 ## What it controls
 
 | Computer | What OpenScreens speaks to it |
@@ -154,7 +170,8 @@ to the same Macs. What OpenScreens adds:
   mode, OpenScreens puts 95 to 99% of the frames the other screen draws on
   the glass and Screen Sharing 84 to 94%, at the same delay:
   [how fast it is](#smoother-than-apples-own-screen-sharing).
-- **A folding iPhone made a laptop**: [above](#an-iphone-duo-stood-up-is-a-laptop).
+- **A folding iPhone made a laptop**, and **Picture in Picture** on iPhone
+  and iPad: [above](#an-iphone-duo-stood-up-is-a-laptop).
 
 ## What it does
 
@@ -230,6 +247,8 @@ to the same Macs. What OpenScreens adds:
   beyond Remote Login or an SSH server.
 - Live statistics: mode, size, frame rate, bitrate, loss, and how the
   connection is protected.
+- **Picture in Picture** on iPhone and iPad, so a session goes on in a
+  corner while you use another app: [above](#picture-in-picture).
 
 **A folding iPhone, and a screen plugged into one**
 
