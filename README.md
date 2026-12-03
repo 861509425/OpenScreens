@@ -51,11 +51,10 @@ screen than Apple's own app does.
   again, and the Mac app's hardware decoder gave up on every picture after
   it: one packet lost on Wi-Fi and High Performance did not move again.
   The picture before a lost one now stands in for it, in the iPhone and
-  iPad app too, and the pictures after it come on time. With one packet in
-  500 lost on purpose, 45 to 46 of the Mac's 50 pictures a second go to
-  the screen, evenly; 1.5.2 showed none, and 1.5.3 35, in clumps. At that
-  rate of loss, what moves on the screen is damaged until the Mac redraws
-  it.
+  iPad app too, and the pictures after it are not held up. With one packet
+  in 500 lost on purpose, 45 to 46 of the Mac's 50 pictures a second go to
+  the screen; 1.5.2 showed none, and 1.5.3 35, in clumps. At that rate of
+  loss, what moves on the screen is damaged until the Mac redraws it.
 
 Measured on the glass: a program reads, off the display itself, which of
 the other screen's frames a session showed, and how many refreshes late. A
@@ -252,10 +251,11 @@ to the same Macs. What OpenScreens adds:
   a trackpad. Two-finger scrolling with momentum, pinch to zoom, right-click
   and drag gestures, a key bar for modifiers, arrows and function keys, and
   full support for hardware keyboards, trackpads, mice and Apple Pencil.
-- **A Mac's trackpad gestures, as a Mac's.** The trackpad deck, an iPad's
-  Magic Keyboard and the Mac app's own trackpad send a pinch, a turn, a
-  smart zoom and Look Up the way Apple's Screen Sharing does, so a map or a
-  photo on the Mac zooms and turns smoothly under the pointer.
+- **A Mac's trackpad gestures, as a Mac's.** On the trackpad deck, a pinch,
+  a turn and a three-finger tap reach the Mac as its own pinch to zoom,
+  rotate and Look Up, the way Apple's Screen Sharing sends them: a picture
+  in Preview zooms around the pointer as far as the fingers spread. An
+  iPad's Magic Keyboard trackpad pinches and turns on the Mac the same way.
 - The picture has the screen to itself. The controls stand beside it where
   the screen has a strip to spare — the cover display of an iPhone Duo, any
   iPhone on its side — and elsewhere go away to a small handle the moment

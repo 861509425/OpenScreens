@@ -13,16 +13,17 @@ Notable changes to OpenScreens. Versions follow
   apart, the finger that leaves the glass last moves nothing, and a scroll
   let go while moving coasts on the deck under the picture too, where it
   used to stop dead. A pinch is the Mac's own pinch to zoom and two fingers
-  turning turn a photo or a map, sent as Apple's Screen Sharing sends
-  them, so a map or a page zooms smoothly around the pointer instead of a
-  step at a time with ⌘+ and ⌘−. A three-finger tap looks up the word under
-  the pointer the same way. Sent to a Mac with macOS 27.2, a window there
-  saw every pinch, turn, smart zoom and Look Up arrive with its phases and
-  amounts. Mission Control, App Exposé and Spaces have no message of their
-  own and are still sent as their keys.
-- **The same with a Magic Keyboard on an iPad, and in the Mac app.** A
-  pinch or a turn on the trackpad goes to the Mac. In the Mac app, a pinch
-  with Option held zooms the picture instead, as every pinch used to.
+  turning are its own rotate, sent as Apple's Screen Sharing sends them,
+  instead of ⌘+ and ⌘− a step at a time; a three-finger tap is its own Look
+  Up. Sent to a Mac with macOS 27.2, a pinch zoomed a picture in Preview
+  around the pointer, as far as the fingers had spread, and a three-finger
+  tap looked up a word in TextEdit. Mission Control, App Exposé and Spaces
+  have no message of their own and are still sent as their keys. Macs with
+  other versions of macOS were not tried; one that drops these gestures
+  does nothing with a pinch, where it used to get ⌘+.
+- **An iPad's trackpad pinches and turns on the Mac too.** With a Magic
+  Keyboard, a pinch or a turn on its trackpad goes to the Mac; on the
+  screen itself a pinch still zooms the picture. Not tried on an iPad.
 - **Two fingers on the picture decide once.** On the screen itself, two
   fingers zoomed the picture as soon as they had spread 7%, before a
   scroll had gone 10 points, so a scroll that drifted turned into a zoom.
@@ -34,9 +35,10 @@ Notable changes to OpenScreens. Versions follow
   pictures after it waited for it, up to a tenth of a second, then came
   together. With one packet in 500 lost on purpose, measured on the
   display: 1.5.3 showed 35 of the Mac's 50 pictures a second, 67 to 82
-  pairs a run arriving together; 1.6.0 puts 45 to 46 on the screen, and 3 to 6 pairs.
-  What 1.5.3 said needs correcting: at that rate of loss the moving part
-  of the picture is damaged, in both, until the Mac redraws it.
+  pairs a run arriving together; 1.6.0 puts 45 to 46 on the screen, and
+  the clumps are gone, 3 to 6 pairs. What 1.5.3 said needs correcting: at
+  that rate of loss the moving part of the picture is damaged, in both,
+  until the Mac redraws it.
 - **The statistics say when a session goes through Tailscale.** A Mac
   saved from the Tailscale list is reached through Tailscale even at home,
   and on an iPhone every packet of the picture then passes through

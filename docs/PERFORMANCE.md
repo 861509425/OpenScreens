@@ -193,6 +193,12 @@ other from one picture to the next. It needs placing against the
 display's own refreshes first. It stays in the app, off, behind
 `ROOTSHELL_VNC_PACING=1`.
 
+**A desktop made for a phone**, as a session from an iPhone has it: a
+virtual display of 1440 by 2912 at 60 Hz, opened from the iPhone Simulator
+on the same Mac, with a moving picture on it. The Mac sent 57 to 58
+pictures a second, and the app decoded and showed every one of them, in
+the Simulator's decoder, which works in software.
+
 ## The first picture
 
 From starting the app with an address to open until the other screen is on
