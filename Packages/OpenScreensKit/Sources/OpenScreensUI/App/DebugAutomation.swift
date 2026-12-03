@@ -20,6 +20,7 @@ import SwiftUI
 ///     OPENSCREENS_LOCK_ON_DISCONNECT=1                lock the remote Mac on leaving
 ///     OPENSCREENS_TOUCH=trackpad|touch                how touches drive the pointer
 ///     OPENSCREENS_DECK=1                              start with the trackpad deck out
+///     OPENSCREENS_PICTURE_IN_PICTURE=onDemand|automatic|off   how a session goes into Picture in Picture
 ///     OPENSCREENS_STATISTICS=1                        show the statistics overlay
 ///     OPENSCREENS_SECTION=favorites|recents|nearby|tailscale   open the library there
 ///     OPENSCREENS_TRUST_HOST_KEY=1                    accept the SSH server's key when asked
@@ -102,6 +103,9 @@ enum DebugAutomation {
             }
             if let touch = environment["OPENSCREENS_TOUCH"].flatMap(TouchInputMode.init(rawValue:)) {
                 settings.touchInput = touch
+            }
+            if let mode = environment["OPENSCREENS_PICTURE_IN_PICTURE"].flatMap(PictureInPictureMode.init(rawValue:)) {
+                settings.pictureInPicture = mode
             }
         }
         present(session)
