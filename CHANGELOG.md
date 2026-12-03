@@ -12,6 +12,11 @@ Notable changes to OpenScreens. Versions follow
   touched, so ⌘ under one finger and C under another is ⌘C, and the
   desktop is made for the half standing up. A Duo half open used to get
   the trackpad deck held on its side, like a book, and not stood up.
+- **A session in Picture in Picture on iPhone and iPad.** The window shows
+  the session's own picture as it is drawn, and opens on demand from the
+  session's controls or by itself on leaving the app, as a computer's
+  settings say. A session runs on in the background only while its window
+  is up.
 - **A display plugged into an iPhone or iPad takes the desktop** on
   iOS 27, at the display's size, and the phone becomes its trackpad and
   keyboard.
