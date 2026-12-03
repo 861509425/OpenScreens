@@ -175,7 +175,8 @@ window.</sub>
 | **Windows** | Remote Desktop, built into Windows Pro, Enterprise and Education: nothing to install. Tested against Windows 11. Or VNC, through a server installed there: TightVNC and UltraVNC are tried against Windows 11, RealVNC Server not yet. |
 | **Virtual machines** | The VNC console QEMU gives a virtual machine, as Proxmox, libvirt and virt-manager show it. Keys go by their place, as from a keyboard plugged into the machine. |
 
-The app itself runs on Mac, iPhone and iPad.
+The app itself runs on Mac, iPhone and iPad, and, as a preview that does
+Remote Desktop to Windows, on Linux.
 [Setting each of these up](#windows-linux-and-raspberry-pi) is a few lines,
 further down. A session with any of them can go through an SSH tunnel or
 Tailscale.
@@ -356,6 +357,15 @@ nowhere else; **Settings › Updates** turns that off.
 **iPhone and iPad** — not on the App Store yet. Until the TestFlight beta
 opens, [build it yourself](#building-from-source). Requires iOS or iPadOS 26
 or later. The same app runs on iPhone, on the folding iPhone Duo and on iPad.
+
+**Linux** — a preview: Remote Desktop to Windows PCs, in a GTK 4 window, from
+the same client code as the other apps. Download
+`OpenScreens-<version>-linux-x86_64.tar.gz` from the latest
+[release](https://github.com/burakgon/OpenScreens/releases/latest), unpack
+it and run `./openscreens`, or `./install.sh` to add it to your
+applications. Requires GTK 4.12 or later (Ubuntu 24.04, Debian 13, Fedora
+39, Arch). VNC and Macs are not in it yet; [its own
+page](Apps/Linux/README.md) says what it does.
 
 ## Getting started
 
