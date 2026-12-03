@@ -1046,6 +1046,47 @@ struct SessionEndToEndTests {
         #expect(session.engine.suspendsDisplayPresentation)
     }
 
+    /// A Picture in Picture window that is up stays up while the session
+    /// reconnects, through every phase it passes on the way back.
+    @Test func aWindowStaysUpWhileTheSessionReconnects() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        server.clearEvents()
+
+        var phases: [RemoteSession.Phase] = []
+        server.endSessions(announced: false)
+        let reconnected = await waitUntil(timeout: .seconds(15)) {
+            if phases.last != session.phase {
+                phases.append(session.phase)
+            }
+            return server.events.contains(.connected) && session.phase == .connected
+        }
+        #expect(reconnected)
+        let windowStays = phases.allSatisfy { $0.keepsPictureInPicture }
+        #expect(windowStays, "\(phases)")
+    }
+
+    /// It closes once the session needs the person, or has ended: they have
+    /// to come back to the app for it.
+    @Test func aWindowClosesOnceTheSessionNeedsSomeoneOrHasEnded() {
+        let signIn = RemoteSession.CredentialPrompt(message: nil, username: "", asksForUsername: true)
+        let key = RemoteSession.HostKeyPrompt(
+            host: "example", port: 22, keyType: "ssh-ed25519", fingerprint: "SHA256:x")
+        #expect(!RemoteSession.Phase.awaitingCredentials(signIn).keepsPictureInPicture)
+        #expect(!RemoteSession.Phase.awaitingHostKey(key).keepsPictureInPicture)
+        #expect(!RemoteSession.Phase.failed("The computer did not answer.").keepsPictureInPicture)
+        #expect(!RemoteSession.Phase.ended.keepsPictureInPicture)
+        #expect(!RemoteSession.Phase.idle.keepsPictureInPicture)
+        #expect(RemoteSession.Phase.connected.keepsPictureInPicture)
+        #expect(RemoteSession.Phase.connecting.keepsPictureInPicture)
+        #expect(RemoteSession.Phase.reconnecting(attempt: 2).keepsPictureInPicture)
+    }
+
     /// While the device may be locked the engine draws nothing, which is
     /// what keeps the app from being killed for drawing then. A change made
     /// in that time is shown once the device is unlocked, though the screen

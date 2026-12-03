@@ -109,6 +109,9 @@ struct SessionScreen: View {
             UIApplication.shared.isIdleTimerDisabled = connected && model.settings.keepsDisplayAwake
             followPictureInPicture()
         }
+        .onChange(of: session.phase) {
+            followPictureInPicture()
+        }
         .onChange(of: session.settings.pictureInPicture) {
             followPictureInPicture()
         }
@@ -208,6 +211,10 @@ struct SessionScreen: View {
     }
 
     /// Picture in Picture as the settings have it, for a connected session.
+    ///
+    /// A window that is up stays up while the session reconnects, showing
+    /// the last picture until the next one comes. It closes once the session
+    /// needs the person, or has ended: they have to come back to the app.
     private func followPictureInPicture() {
         let mode = session.settings.pictureInPicture
         guard mode != .off, PictureInPicture.isSupported else {
@@ -215,10 +222,11 @@ struct SessionScreen: View {
             pictureInPicture = nil
             return
         }
-        guard session.isConnected else {
+        guard session.phase.keepsPictureInPicture else {
             pictureInPicture?.end()
             return
         }
+        guard session.isConnected else { return }
         let pictureInPicture = pictureInPicture ?? PictureInPicture(session: session)
         self.pictureInPicture = pictureInPicture
         pictureInPicture.frameRate = session.settings.pictureInPictureFrameRate

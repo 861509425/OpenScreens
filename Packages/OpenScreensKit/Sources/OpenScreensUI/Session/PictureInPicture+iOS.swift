@@ -23,7 +23,8 @@ import rootshellVNC
 /// the layer is then given one a second for as long as the session is on
 /// screen.
 ///
-/// The window closes when the app is in front again.
+/// The window closes when the app is in front again, and stays up while
+/// the session reconnects.
 @MainActor @Observable
 final class PictureInPicture: NSObject {
     /// Whether this device can show Picture in Picture at all.

@@ -1948,6 +1948,19 @@ public final class RemoteSession: Identifiable {
     }
 }
 
+extension RemoteSession.Phase {
+    /// Whether a Picture in Picture window that is up stays up: while the
+    /// session is connected or on its way back, and not once it needs the
+    /// person to answer something or has ended, which they have to come
+    /// back to the app for.
+    var keepsPictureInPicture: Bool {
+        switch self {
+        case .connected, .connecting, .reconnecting: true
+        case .idle, .awaitingCredentials, .awaitingHostKey, .failed, .ended: false
+        }
+    }
+}
+
 /// Mouse buttons, in RFB's bit layout.
 public struct PointerButtons: OptionSet, Sendable, Hashable {
     public let rawValue: UInt8
