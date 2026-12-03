@@ -70,6 +70,13 @@ final class PictureInPicture: NSObject {
     /// window's time range starts. The system asks for that range on
     /// threads of its own.
     nonisolated private let liveSince = Mutex(CMTime.invalid)
+    /// Whether the window is shown as paused, which the system asks on
+    /// threads of its own. It is playing while it is up, and while it may
+    /// come up by itself; otherwise it is paused, and so not brought up by
+    /// the system when the app is left. In the iPad Simulator the system
+    /// brought up a window shown as playing whether it had been asked to
+    /// or not.
+    nonisolated private let isPaused = Mutex(true)
 
     /// A picture a second, for the window to open on.
     private static let standbyInterval: TimeInterval = 1
@@ -216,6 +223,19 @@ final class PictureInPicture: NSObject {
             try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         }
         feed?.interval = interval
+        followPlayback()
+    }
+
+    private func followPlayback() {
+        let paused = !(isActive || (startsAutomatically && isPrepared))
+        let changed = isPaused.withLock { (isPaused: inout Bool) -> Bool in
+            guard isPaused != paused else { return false }
+            isPaused = paused
+            return true
+        }
+        if changed {
+            controller?.invalidatePlaybackState()
+        }
     }
 
     private func show(_ picture: CVPixelBuffer) {
@@ -313,7 +333,7 @@ extension PictureInPicture: AVPictureInPictureSampleBufferPlaybackDelegate {
     nonisolated func pictureInPictureControllerIsPlaybackPaused(
         _ controller: AVPictureInPictureController
     ) -> Bool {
-        false
+        isPaused.withLock { $0 }
     }
 
     nonisolated func pictureInPictureController(
