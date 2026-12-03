@@ -458,14 +458,39 @@ public final class RemoteSession: Identifiable {
         }
     }
 
+    /// The device has been unlocked. While it was locked the engine showed
+    /// nothing, as ``VNCPresentationPolicy`` had it, and what changed
+    /// meanwhile is shown now: a still screen sends nothing more to show.
+    func deviceWasUnlocked() {
+        guard !isPausedOutOfSight else { return }
+        engine.reconcileDisplayPresentation()
+    }
+
     #if os(iOS)
     @ObservationIgnored private var lifecycleTasks: [Task<Void, Never>] = []
 
-    /// Follows the app into the background and out of it.
+    /// Has the engine draw nothing while the device may be locked, which
+    /// with Picture in Picture the app can be running for. A frame drawn
+    /// then gets the process killed, as the engine's policy says.
+    private static let drawsNothingWhileLocked: Void = {
+        VNCPresentationPolicy.isPresentationProhibited = {
+            !UIApplication.shared.isProtectedDataAvailable
+        }
+    }()
+
+    /// Follows the app into the background and out of it, and the device
+    /// as it is locked and unlocked.
     private func observeApplicationLifecycle() {
+        _ = Self.drawsNothingWhileLocked
         appMovedToBackground(UIApplication.shared.applicationState == .background)
         let center = NotificationCenter.default
         lifecycleTasks = [
+            Task { [weak self] in
+                for await _ in center.notifications(named: UIApplication.protectedDataDidBecomeAvailableNotification) {
+                    guard !Task.isCancelled, let self else { return }
+                    deviceWasUnlocked()
+                }
+            },
             Task { [weak self] in
                 for await _ in center.notifications(named: UIApplication.didEnterBackgroundNotification) {
                     guard !Task.isCancelled, let self else { return }

@@ -3,6 +3,7 @@ import Foundation
 import OpenScreensCore
 import RFBTestServer
 import Testing
+import rootshellVNC
 @testable import OpenScreensUI
 
 /// Drives a real `RemoteSession` against the loopback test server: the same
@@ -1043,6 +1044,32 @@ struct SessionEndToEndTests {
 
         #expect(session.engine.suspendsRemoteAudio)
         #expect(session.engine.suspendsDisplayPresentation)
+    }
+
+    /// While the device may be locked the engine draws nothing, which is
+    /// what keeps the app from being killed for drawing then. A change made
+    /// in that time is shown once the device is unlocked, though the screen
+    /// sends nothing more after it.
+    @Test func whatChangedWhileTheDeviceWasLockedIsShownOnceItIsUnlocked() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            VNCPresentationPolicy.isPresentationProhibited = { false }
+            model.sessions.close(session)
+            server.stop()
+        }
+        let presenter = session.engine.framebufferPresenter
+        session.start()
+        #expect(await waitUntil { session.phase == .connected && presenter.hasContents })
+
+        VNCPresentationPolicy.isPresentationProhibited = { true }
+        let shown = presenter.presentedFrameCount
+        server.setImage(try #require(DemoDesktop.image(width: 320, height: 200, style: .sunrise)))
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(presenter.presentedFrameCount == shown, "Nothing is drawn while locked")
+
+        VNCPresentationPolicy.isPresentationProhibited = { false }
+        session.deviceWasUnlocked()
+        #expect(await waitUntil { showsTheServersPicture(session, server) })
     }
 }
 

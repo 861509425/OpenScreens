@@ -87,7 +87,10 @@ let package = Package(
         // End-to-end: a real session against the test server on loopback.
         .testTarget(
             name: "OpenScreensUITests",
-            dependencies: ["OpenScreensUI", "OpenScreensCore", "RFBTestServer"],
+            dependencies: [
+                "OpenScreensUI", "OpenScreensCore", "RFBTestServer",
+                .product(name: "rootshellVNC", package: "rootshell-vnc"),
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
                 .defaultIsolation(MainActor.self),

@@ -4,6 +4,7 @@ import AVKit
 import OpenScreensCore
 import SwiftUI
 import UIKit
+import rootshellVNC
 
 /// Shows a session's remote screen in Picture in Picture, so it can be kept
 /// an eye on from another app.
@@ -129,7 +130,10 @@ final class PictureInPicture: NSObject {
         followFrames()
         given = []
         liveSince = .invalid
-        layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        // Taking the picture off is drawing too.
+        if !VNCPresentationPolicy.isPresentationProhibited() {
+            layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        }
     }
 
     func toggle() {

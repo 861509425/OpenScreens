@@ -16,6 +16,8 @@ import rootshellVNC
 /// nothing. One that comes before its turn waits for it, unless a newer one
 /// takes its place, and is handed on when its turn comes: the window does
 /// not stop short of the last picture shown. See ``PictureInPicturePacer``.
+/// Nothing is handed on while the engine's presentation policy forbids
+/// drawing, as it does while the device may be locked.
 final class PictureInPictureFeed {
     /// How far apart pictures are handed on, in seconds: zero for every one
     /// as it comes, nil for none at all.
@@ -92,9 +94,18 @@ final class PictureInPictureFeed {
     /// The session showed `picture`.
     private func offer(_ picture: CVPixelBuffer) {
         if let picture = pacer.offer(picture, at: CACurrentMediaTime()) {
-            give(picture)
+            hand(picture)
         }
         scheduleTurn()
+    }
+
+    private func hand(_ picture: CVPixelBuffer) {
+        // Nothing may be drawn while the device may be locked, a window of
+        // the system's included: the process is killed for it. The session
+        // shows nothing then either, and what it shows once it may again
+        // comes here as any picture does.
+        guard !VNCPresentationPolicy.isPresentationProhibited() else { return }
+        give(picture)
     }
 
     /// Hands on the picture waiting once its turn has come.
@@ -109,7 +120,7 @@ final class PictureInPictureFeed {
             guard !Task.isCancelled, let self else { return }
             turn = nil
             if let picture = pacer.take(at: CACurrentMediaTime()) {
-                give(picture)
+                hand(picture)
             }
             scheduleTurn()
         }

@@ -5,6 +5,7 @@ import OpenScreensCore
 import QuartzCore
 import RFBTestServer
 import Testing
+import rootshellVNC
 @testable import OpenScreensUI
 
 /// What a Picture in Picture window is given of a session, against the
@@ -130,6 +131,38 @@ struct PictureInPictureFeedTests {
         let gaps = zip(given.dropFirst(), given).map { $0.time - $1.time }
         #expect(gaps.allSatisfy { $0 >= 0.5 - 0.01 }, "\(gaps)")
         #expect((2...3).contains(given.count), "\(given.count) pictures given")
+        feed.interval = nil
+    }
+
+    /// Nothing may be drawn while the device may be locked, a window of the
+    /// system's included: the process is killed for it. A picture whose
+    /// turn comes then is not given, and the window has the next one the
+    /// session shows once drawing is allowed again.
+    @Test func nothingIsGivenWhileTheDeviceMayBeLocked() async throws {
+        let (session, server, model) = try await connectedSession()
+        defer {
+            VNCPresentationPolicy.isPresentationProhibited = { false }
+            model.sessions.close(session)
+            server.stop()
+        }
+        let presenter = session.engine.framebufferPresenter
+        var given = 0
+        let feed = PictureInPictureFeed(session: session) { _ in given += 1 }
+        feed.interval = 0.5
+        #expect(given == 1)
+
+        // A change that waits for its turn, and the device locks before it.
+        let shownBefore = presenter.presentedFrameCount
+        server.setImage(try desktop(.sunrise))
+        #expect(await waitUntil { presenter.presentedFrameCount > shownBefore })
+        VNCPresentationPolicy.isPresentationProhibited = { true }
+        try await Task.sleep(for: .seconds(0.8))
+        #expect(given == 1)
+
+        // Unlocked: the session shows the screen again, and the window has it.
+        VNCPresentationPolicy.isPresentationProhibited = { false }
+        session.deviceWasUnlocked()
+        #expect(await waitUntil { given == 2 })
         feed.interval = nil
     }
 }
