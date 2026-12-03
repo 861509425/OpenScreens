@@ -933,6 +933,21 @@ public final class VNCSession {
         return isASCIIOrKey(previous) && isASCIIOrKey(next) ? typedKeyPause : typedCharacterPause
     }
 
+    /// Whether letters of Latin-1 go as Unicode keysyms. UltraVNC drops a
+    /// Latin-1 keysym whose character is not on the keyboard layout, such as
+    /// "é" on a US one, but types the same character as a Unicode keysym.
+    /// It is told apart by its own security types, 17 and 117.
+    private var sendsLatin1AsUnicode = false
+
+    /// The keysym to send for one the caller gave.
+    private func outgoingKeysym(_ keysym: UInt32) -> UInt32 {
+        sendsLatin1AsUnicode ? Self.unicodeKeysym(forLatin1: keysym) : keysym
+    }
+
+    nonisolated static func unicodeKeysym(forLatin1 keysym: UInt32) -> UInt32 {
+        (0xA0...0xFF).contains(keysym) ? 0x0100_0000 | keysym : keysym
+    }
+
     /// Number of independently decoded Apple video displays in the current
     /// media generation.
     public private(set) var activeVideoDisplayCount: Int = 1
@@ -1825,7 +1840,7 @@ public final class VNCSession {
             )
         }
 
-        enqueueInput(.key(downFlag: downFlag, keysym: key))
+        enqueueInput(.key(downFlag: downFlag, keysym: outgoingKeysym(key)))
     }
 
     /// Send a key event for a key known by its position on the keyboard.
@@ -1837,7 +1852,7 @@ public final class VNCSession {
     ///     this key, which keeps shortcuts and key repeat faithful.
     public func sendKeyEvent(downFlag: Bool, key: UInt32, keyCode: UInt16) {
         guard connectionState.isConnected, transportSession != nil else { return }
-        enqueueInput(.physicalKey(downFlag: downFlag, keysym: key, keyCode: keyCode))
+        enqueueInput(.physicalKey(downFlag: downFlag, keysym: outgoingKeysym(key), keyCode: keyCode))
     }
 
     /// Send a pointer (mouse/touch) event to the VNC server.
@@ -2248,6 +2263,9 @@ public final class VNCSession {
         // Each connection says again, after the handshake, if it takes them.
         if serverTakesScanCodes {
             serverTakesScanCodes = false
+        }
+        sendsLatin1AsUnicode = handshake.offeredSecurityTypes.contains {
+            $0.rawValue == 17 || $0.rawValue == 117
         }
     }
 

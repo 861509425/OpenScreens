@@ -51,6 +51,24 @@ final class LoginPasswordInputTests: XCTestCase {
         XCTAssertEqual(VNCSession.typedKeyPause(after: 0x0100_015F, before: 0x61), 80_000_000)
     }
 
+    func testLatin1LettersCanGoAsUnicodeKeysyms() {
+        XCTAssertEqual(VNCSession.unicodeKeysym(forLatin1: 0xE9), 0x0100_00E9)
+        XCTAssertEqual(VNCSession.unicodeKeysym(forLatin1: 0x61), 0x61)
+        XCTAssertEqual(VNCSession.unicodeKeysym(forLatin1: 0x0100_015F), 0x0100_015F)
+        XCTAssertEqual(VNCSession.unicodeKeysym(forLatin1: 0xFF0D), 0xFF0D)
+    }
+
+    func testAPasswordFieldOnAComputerThatIsNotAMacIsSelectedWithControlA() {
+        let events = VNCSession.loginPasswordFocusInputEvents(
+            x: 1, y: 2, selectAllModifier: KeyboardInputHandler.keysymControlL)
+        XCTAssertEqual(Array(events[4..<8]), [
+            .key(downFlag: true, keysym: KeyboardInputHandler.keysymControlL),
+            .key(downFlag: true, keysym: 0x61),
+            .key(downFlag: false, keysym: 0x61),
+            .key(downFlag: false, keysym: KeyboardInputHandler.keysymControlL),
+        ])
+    }
+
     func testPasswordFocusClickClearsFieldBeforeTypingBarrier() {
         XCTAssertEqual(
             VNCSession.loginPasswordFocusInputEvents(x: 800, y: 600),
