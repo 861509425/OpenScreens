@@ -1383,6 +1383,14 @@ public actor TransportSession {
             ClientMessage.appleGestureEvent(event).serialize())
     }
 
+    /// Send a gesture of a Mac's own trackpad. Servers other than Apple's
+    /// have nothing it could be, and are sent nothing.
+    public func sendTrackpadGesture(_ gesture: AppleTrackpadGesture) async throws {
+        guard supportsApplePreciseInput else { return }
+        try await sendClientPayload(
+            ClientMessage.appleTrackpadGesture(gesture).serialize())
+    }
+
     private var supportsApplePreciseInput: Bool {
         Self.shouldUseApplePreciseInput(
             serverVersion: stateMachine.negotiatedVersion,

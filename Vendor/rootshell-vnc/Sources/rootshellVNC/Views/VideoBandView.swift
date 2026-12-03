@@ -44,7 +44,9 @@ public final class VideoBandLayerRenderer {
     /// at half resolution on a Retina display (blurry, "compressed"); this must
     /// track the screen's scale.
     private var pixelScale: CGFloat = 2
-    private(set) var frameCommitCount: UInt64 = 0
+    /// How many pictures have been handed to the screen. A host can watch it
+    /// to tell a moving picture from a still one.
+    public private(set) var frameCommitCount: UInt64 = 0
     private(set) var streamGenerationCount: UInt64 = 0
     private(set) var lastCommitBandCount = 0
     private(set) var partialCommitCount: UInt64 = 0
@@ -84,7 +86,37 @@ public final class VideoBandLayerRenderer {
         displayLayer.videoGravity = .resize
         displayLayer.masksToBounds = true
         displayLayer.contentsScale = pixelScale
+        // A picture given a time is shown at that time on the host's uptime
+        // clock, the one the playout times are worked out on. Only pictures
+        // that are paced are given one; see `BandFrameCoalescer`.
+        var timebase: CMTimebase?
+        if BandFrameCoalescer.pacesPictures, CMTimebaseCreateWithSourceClock(
+            allocator: kCFAllocatorDefault,
+            sourceClock: CMClockGetHostTimeClock(),
+            timebaseOut: &timebase) == noErr, let timebase {
+            CMTimebaseSetTime(timebase, time: Self.uptime())
+            CMTimebaseSetRate(timebase, rate: 1)
+            displayLayer.controlTimebase = timebase
+        }
         containerLayer.addSublayer(displayLayer)
+    }
+
+    private static func uptime() -> CMTime {
+        CMTime(
+            value: CMTimeValue(DispatchTime.now().uptimeNanoseconds),
+            timescale: 1_000_000_000)
+    }
+
+    /// Pictures due this soon are shown at once: handing one to the layer
+    /// and the layer putting it up take about that long anyway.
+    private static let presentationLeadNanos: UInt64 = 1_000_000
+    private static let longestWaitNanos: UInt64 = 150_000_000
+
+    /// Sets the layer's clock to the host's again, before a stream starts.
+    private func resynchroniseClock() {
+        guard let timebase = displayLayer.controlTimebase else { return }
+        CMTimebaseSetTime(timebase, time: Self.uptime())
+        CMTimebaseSetRate(timebase, rate: 1)
     }
 
     /// Apply the host's global HDR brightness gain. The presenter internally
@@ -138,6 +170,7 @@ public final class VideoBandLayerRenderer {
         displayLayer.sampleBufferRenderer.flush(
             removingDisplayedImage: true,
             completionHandler: nil)
+        resynchroniseClock()
         brightnessPresenter.reset()
         brightnessPresenter.setGain(brightnessGain)
         reconcilePresentationPath()
@@ -154,7 +187,9 @@ public final class VideoBandLayerRenderer {
     /// Push a synchronized screen-band set as one stitched display surface.
     /// `BandFrameCoalescer` freezes the inputs; the compositor then copies the
     /// retained static bands and dirty bands into a single atomic frame.
-    public func setBands(_ buffers: [UInt32: CVPixelBuffer]) {
+    /// - Parameter presentAt: When to show the picture, in host uptime
+    ///   nanoseconds; nil, or a time already near, for at once.
+    public func setBands(_ buffers: [UInt32: CVPixelBuffer], presentAt: UInt64? = nil) {
         guard !buffers.isEmpty else { return }
         if isPresentationSuspended || VNCPresentationPolicy.isPresentationProhibited() {
             recordBandsWhileSuspended(buffers)
@@ -182,7 +217,7 @@ public final class VideoBandLayerRenderer {
             bandBuffers[ssrc] = pixelBuffer
         }
         hasPendingSuspendedBands = false
-        presentComposedFrame()
+        presentComposedFrame(presentAt: presentAt)
     }
 
     /// Stop committing frames to the display while the host is in a state
@@ -273,6 +308,9 @@ public final class VideoBandLayerRenderer {
     /// How many of the frames committed were a decoded picture shown as it
     /// was, with no stitched copy made of it.
     private(set) var directCommitCount: UInt64 = 0
+    /// How many of the frames committed were given a time to be shown at,
+    /// rather than shown at once.
+    private(set) var pacedCommitCount: UInt64 = 0
 
     /// Whether a whole picture is shown as the decoder made it. It is until
     /// the layer has refused such pictures: from then on they are drawn
@@ -330,7 +368,7 @@ public final class VideoBandLayerRenderer {
         return only
     }
 
-    private func presentComposedFrame() {
+    private func presentComposedFrame(presentAt: UInt64? = nil) {
         let width = Int(screenWidth)
         let height = Int(screenHeight)
         guard width > 0, height > 0 else { return }
@@ -367,7 +405,17 @@ public final class VideoBandLayerRenderer {
         if layerFailed {
             videoRenderer.flush()
         }
-        if let sampleBuffer = Self.makeDisplaySample(from: frame) {
+        let now = DispatchTime.now().uptimeNanoseconds
+        // A time further off than any playout delay is a clock gone wrong,
+        // and is not waited for either.
+        let timed = presentAt.flatMap {
+            displayLayer.controlTimebase != nil
+                && $0 > now &+ Self.presentationLeadNanos && $0 < now &+ Self.longestWaitNanos ? $0 : nil
+        }
+        if let timed {
+            pacedCommitCount &+= 1
+        }
+        if let sampleBuffer = Self.makeDisplaySample(from: frame, presentAt: timed) {
             videoRenderer.enqueue(sampleBuffer)
         }
         onFrameCommitted?(frame, streamGenerationCount)
@@ -379,7 +427,8 @@ public final class VideoBandLayerRenderer {
     /// AVFoundation performs the correct YUV conversion and surface lifetime
     /// management.
     private static func makeDisplaySample(
-        from pixelBuffer: CVPixelBuffer
+        from pixelBuffer: CVPixelBuffer,
+        presentAt: UInt64? = nil
     ) -> CMSampleBuffer? {
         var formatDescription: CMVideoFormatDescription?
         guard CMVideoFormatDescriptionCreateForImageBuffer(
@@ -391,7 +440,9 @@ public final class VideoBandLayerRenderer {
         }
         var timing = CMSampleTimingInfo(
             duration: .invalid,
-            presentationTimeStamp: .invalid,
+            presentationTimeStamp: presentAt.map {
+                CMTime(value: CMTimeValue($0), timescale: 1_000_000_000)
+            } ?? .invalid,
             decodeTimeStamp: .invalid)
         var sampleBuffer: CMSampleBuffer?
         guard CMSampleBufferCreateReadyWithImageBuffer(
@@ -403,7 +454,8 @@ public final class VideoBandLayerRenderer {
               let sampleBuffer else {
             return nil
         }
-        if let attachments = CMSampleBufferGetSampleAttachmentsArray(
+        if presentAt == nil,
+           let attachments = CMSampleBufferGetSampleAttachmentsArray(
             sampleBuffer,
             createIfNecessary: true),
            CFArrayGetCount(attachments) > 0 {

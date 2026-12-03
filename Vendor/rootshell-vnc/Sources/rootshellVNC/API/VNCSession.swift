@@ -1755,7 +1755,7 @@ public final class VNCSession {
                 enqueueInput(event)
             case .pointer(let buttonMask, let x, let y):
                 sendPointerEvent(buttonMask: buttonMask, x: x, y: y)
-            case .scroll, .gesture, .clipboard, .fileTransfer, .clipboardRequest,
+            case .scroll, .gesture, .trackpadGesture, .clipboard, .fileTransfer, .clipboardRequest,
                  .sharedClipboard, .curtain, .keyboardInputSource:
                 assertionFailure("Unexpected event in login password sequence")
             }
@@ -1908,6 +1908,22 @@ public final class VNCSession {
         }
 
         enqueueInput(.gesture(event))
+    }
+
+    /// Send a pinch, a turn, a smart zoom or a Look Up as a Mac's own
+    /// trackpad makes them. Only Apple's server takes them; others are sent
+    /// nothing.
+    public func sendTrackpadGesture(_ gesture: AppleTrackpadGesture) {
+        guard connectionState.isConnected, transportSession != nil else { return }
+
+        if isTraceEnabled {
+            diagnostics.protocolTrace.recordSent(
+                type: "TrackpadGesture",
+                data: ClientMessage.appleTrackpadGesture(gesture).serialize(),
+                details: "\(gesture)")
+        }
+
+        enqueueInput(.trackpadGesture(gesture))
     }
 
     /// Send clipboard text to the VNC server.
@@ -4417,6 +4433,8 @@ public final class VNCSession {
                     try? await transport.sendScrollEvent(event)
                 case .gesture(let event):
                     try? await transport.sendGestureEvent(event)
+                case .trackpadGesture(let gesture):
+                    try? await transport.sendTrackpadGesture(gesture)
                 case .clipboard(let content):
                     do {
                         try await transport.sendClipboard(content)
@@ -4685,7 +4703,7 @@ public final class VNCSession {
             return .physicalKey(downFlag: downFlag, key: keysym, keyCode: keyCode)
         case .pointer(let buttonMask, let x, let y):
             return .pointer(buttonMask: buttonMask, x: x, y: y)
-        case .pause, .scroll, .gesture, .clipboard, .fileTransfer, .clipboardRequest,
+        case .pause, .scroll, .gesture, .trackpadGesture, .clipboard, .fileTransfer, .clipboardRequest,
              .sharedClipboard, .curtain, .keyboardInputSource:
             return nil
         }
@@ -4923,11 +4941,11 @@ public final class VNCSession {
         let frameDumper = DiagnosticFrameDumper.fromEnvironment()
         let decodedBands = DecodedBandTracker()
         let sourceFrames = videoSourceFrames
-        let callback: VideoStreamManager.FrameCallback = { pixelBuffer, ssrc in
+        let callback: VideoStreamManager.TimedFrameCallback = { pixelBuffer, ssrc, timing in
             frameDumper?.maybeDump(pixelBuffer, ssrc: ssrc)
             decodedBands.record(ssrc)
             sourceFrames.record(ssrc, display: 0)
-            coalescer.submit(ssrc: ssrc, pixelBuffer: pixelBuffer)
+            coalescer.submit(ssrc: ssrc, pixelBuffer: pixelBuffer, timing: timing)
         }
 
         appliedMediaGeometryGeneration = 1
@@ -4949,7 +4967,7 @@ public final class VNCSession {
             usesDecodingOrderNumbers:
                 initialTileCount > 1,
             numberOfTiles: initialTileCount,
-            frameCallback: callback
+            timedFrameCallback: callback
         )
 
         let secondaryManager: VideoStreamManager?
@@ -4980,12 +4998,12 @@ public final class VNCSession {
                 width: secondSize.width,
                 height: secondSize.height,
                 usesDecodingOrderNumbers: initialTileCount > 1,
-                numberOfTiles: initialTileCount
-            ) { pixelBuffer, ssrc in
-                secondDecodedBands.record(ssrc)
-                sourceFrames.record(ssrc, display: 1)
-                secondCoalescer.submit(ssrc: ssrc, pixelBuffer: pixelBuffer)
-            }
+                numberOfTiles: initialTileCount,
+                timedFrameCallback: { pixelBuffer, ssrc, timing in
+                    secondDecodedBands.record(ssrc)
+                    sourceFrames.record(ssrc, display: 1)
+                    secondCoalescer.submit(ssrc: ssrc, pixelBuffer: pixelBuffer, timing: timing)
+                })
             secondaryManager = secondManager
             secondaryCoalescer = secondCoalescer
             secondaryDecodedBands = secondDecodedBands
@@ -5979,6 +5997,12 @@ final class RenderCommitStats: @unchecked Sendable {
         lock.lock(); framesIn += 1; lock.unlock()
     }
 
+    private var playoutDelayNanos: UInt64 = 0
+
+    func notePlayoutDelay(_ nanos: UInt64) {
+        lock.lock(); playoutDelayNanos = nanos; lock.unlock()
+    }
+
     func noteVideoPacket(bytes: Int) {
         lock.lock(); videoPackets += 1; videoBytes += bytes; lock.unlock()
     }
@@ -6015,6 +6039,7 @@ final class RenderCommitStats: @unchecked Sendable {
         let packets = videoPackets
         let kilobytes = videoBytes / 1024
         let submitted = submittedAccessUnits
+        let playoutDelay = Double(playoutDelayNanos) / 1_000_000
         framesIn = 0
         immediateCommits = 0
         fallbackCommits = 0
@@ -6034,11 +6059,11 @@ final class RenderCommitStats: @unchecked Sendable {
         VNCLogger(category: "RenderStats").debug(String(
             format: "RSTAT t=%03d pkts=%d kB=%d sub=%d in=%d commits=%d (imm=%d fb=%d) bands=%d "
                 + "hop p50=%.1fms p95=%.1fms max=%.1fms "
-                + "setBands p50=%.2fms max=%.2fms",
+                + "setBands p50=%.2fms max=%.2fms playout=%.1fms",
             t, packets, kilobytes, submitted,
             frames, immediate + fallback, immediate, fallback, bands,
             ms(hops, 0.5), ms(hops, 0.95), ms(hops, 1.0),
-            ms(durations, 0.5), ms(durations, 1.0)))
+            ms(durations, 0.5), ms(durations, 1.0), playoutDelay))
     }
 }
 
@@ -6046,9 +6071,33 @@ final class RenderCommitStats: @unchecked Sendable {
 /// Complete moving-band sets use one immediate FIFO main-queue hop. A short
 /// deadline prevents a genuinely static/change-gated band from adding stalls.
 final class BandFrameCoalescer: @unchecked Sendable {
+    /// A decoded band and when the picture it belongs to is to be shown, on
+    /// the host clock; nil for as soon as it can be.
+    struct TimedBand {
+        let pixelBuffer: CVPixelBuffer
+        let presentAt: UInt64?
+    }
+
+    /// Whether pictures are shown at the pace the Mac took them rather than
+    /// the moment each is ready: `ROOTSHELL_VNC_PACING=1`. Off otherwise.
+    ///
+    /// Measured on the display, a Mac to itself at 50 Hz, it was not yet
+    /// better than showing each picture at once in every case, and in one
+    /// run much worse: a picture given a time that falls on the edge of a
+    /// refresh is shown on one side of it or the other from one picture to
+    /// the next. It waits for the times to be placed against the display's
+    /// own refreshes.
+    static let pacesPictures: Bool =
+        ProcessInfo.processInfo.environment["ROOTSHELL_VNC_PACING"] == "1"
+    /// `ROOTSHELL_VNC_PACING_TRACE=1` writes each picture's timestamp, when
+    /// it was ready and when it is to be shown, for working out the pacing.
+    static let tracesPacing: Bool =
+        ProcessInfo.processInfo.environment["ROOTSHELL_VNC_PACING_TRACE"] == "1"
+
     private let lock = NSLock()
-    private var accumulator = AtomicBandFrameAccumulator<CVPixelBuffer>(
+    private var accumulator = AtomicBandFrameAccumulator<TimedBand>(
         expectedSourceCount: Int(AppleMediaVideoMode.negotiatedTilesPerFrame))
+    private var playoutClock = VideoPlayoutClock()
     private var immediateHopScheduled = false
     private var fallbackHopScheduled = false
     private var streamGeneration: UInt64 = 0
@@ -6077,8 +6126,9 @@ final class BandFrameCoalescer: @unchecked Sendable {
     ) {
         lock.lock()
         streamGeneration = generation
-        accumulator = AtomicBandFrameAccumulator<CVPixelBuffer>(
+        accumulator = AtomicBandFrameAccumulator<TimedBand>(
             expectedSourceCount: expectedSourceCount)
+        playoutClock.reset()
         immediateHopScheduled = false
         fallbackHopScheduled = false
         lock.unlock()
@@ -6091,10 +6141,25 @@ final class BandFrameCoalescer: @unchecked Sendable {
         }
     }
 
-    func submit(ssrc: UInt32, pixelBuffer: CVPixelBuffer) {
+    func submit(ssrc: UInt32, pixelBuffer: CVPixelBuffer, timing: VideoFrameTiming = VideoFrameTiming()) {
         RenderCommitStats.shared?.noteFrameIn()
+        let readyNanos = DispatchTime.now().uptimeNanoseconds
         lock.lock()
-        accumulator.submit(source: ssrc, value: pixelBuffer)
+        var presentAt: UInt64?
+        if Self.pacesPictures, let timestamp = timing.rtpTimestamp {
+            let time = playoutClock.presentationTime(rtpTimestamp: timestamp, readyNanos: readyNanos)
+            if time > readyNanos {
+                presentAt = time
+            }
+            RenderCommitStats.shared?.notePlayoutDelay(playoutClock.currentDelayNanos)
+            if Self.tracesPacing {
+                FileHandle.standardError.write(Data(
+                    "PACING ssrc=\(ssrc) rtp=\(timestamp) ready=\(readyNanos) at=\(time)\n".utf8))
+            }
+        }
+        accumulator.submit(
+            source: ssrc,
+            value: TimedBand(pixelBuffer: pixelBuffer, presentAt: presentAt))
         let shouldScheduleImmediate = accumulator.hasSynchronizedFrame
             && !immediateHopScheduled
         let shouldScheduleFallback = accumulator.hasCompletePendingSnapshot
@@ -6110,6 +6175,17 @@ final class BandFrameCoalescer: @unchecked Sendable {
         if shouldScheduleFallback {
             scheduleFallbackRendererHop(generation: generation)
         }
+    }
+
+    /// The bands of one picture are shown together, when the last of them
+    /// is due.
+    private static func presentationTime(of frames: [UInt32: TimedBand]) -> UInt64? {
+        var latest: UInt64?
+        for band in frames.values {
+            guard let time = band.presentAt else { continue }
+            latest = max(latest ?? 0, time)
+        }
+        return latest
     }
 
     private func scheduleImmediateRendererHop(generation: UInt64) {
@@ -6134,8 +6210,9 @@ final class BandFrameCoalescer: @unchecked Sendable {
             lock.unlock()
             if let frames, !frames.isEmpty {
                 let started = DispatchTime.now().uptimeNanoseconds
+                let presentAt = Self.presentationTime(of: frames)
                 MainActor.assumeIsolated {
-                    renderer.setBands(frames)
+                    renderer.setBands(frames.mapValues(\.pixelBuffer), presentAt: presentAt)
                 }
                 RenderCommitStats.shared?.noteCommit(
                     immediate: true,
@@ -6168,8 +6245,9 @@ final class BandFrameCoalescer: @unchecked Sendable {
             lock.unlock()
             guard let frames, !frames.isEmpty else { return }
             let started = DispatchTime.now().uptimeNanoseconds
+            let presentAt = Self.presentationTime(of: frames)
             MainActor.assumeIsolated {
-                renderer.setBands(frames)
+                renderer.setBands(frames.mapValues(\.pixelBuffer), presentAt: presentAt)
             }
             RenderCommitStats.shared?.noteCommit(
                 immediate: false,

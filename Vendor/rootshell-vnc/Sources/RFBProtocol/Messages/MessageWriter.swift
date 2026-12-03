@@ -281,6 +281,56 @@ public enum MessageWriter: Sendable {
         return data
     }
 
+    /// Serialize a gesture of a Mac's own trackpad. See
+    /// ``AppleTrackpadGesture`` for the layouts.
+    public static func writeAppleTrackpadGesture(_ gesture: AppleTrackpadGesture) -> Data {
+        switch gesture {
+        case .magnify(let amount, let phase, let x, let y):
+            return phasedGesture(
+                subtype: AppleTrackpadGesture.magnifySubtype,
+                amount: amount, phase: phase, x: x, y: y)
+        case .rotate(let degrees, let phase, let x, let y):
+            return phasedGesture(
+                subtype: AppleTrackpadGesture.rotateSubtype,
+                amount: degrees, phase: phase, x: x, y: y)
+        case .smartMagnify(let x, let y):
+            return pointGesture(subtype: AppleTrackpadGesture.smartMagnifySubtype, x: x, y: y)
+        case .lookUp(let x, let y):
+            return pointGesture(subtype: AppleTrackpadGesture.lookUpSubtype, x: x, y: y)
+        }
+    }
+
+    /// Version 2 of a pinch or a turn: 36 bytes.
+    private static func phasedGesture(
+        subtype: UInt16, amount: Double, phase: AppleScrollEvent.Phase, x: UInt16, y: UInt16
+    ) -> Data {
+        var data = Data(count: 36)
+        data[0] = AppleTrackpadGesture.messageType
+        data[1] = 0
+        writeUInt16(32, into: &data, at: 2)
+        writeUInt16(2, into: &data, at: 4)
+        writeUInt16(subtype, into: &data, at: 6)
+        writeUInt64(amount.isFinite ? amount.bitPattern : 0, into: &data, at: 8)
+        writeUInt16(x, into: &data, at: 16)
+        writeUInt16(y, into: &data, at: 18)
+        writeUInt64(UInt64(phase.rawValue), into: &data, at: 20)
+        writeUInt64(AppleTrackpadGesture.gestureMask, into: &data, at: 28)
+        return data
+    }
+
+    /// A gesture that is only a place: 12 bytes.
+    private static func pointGesture(subtype: UInt16, x: UInt16, y: UInt16) -> Data {
+        var data = Data(count: 12)
+        data[0] = AppleTrackpadGesture.messageType
+        data[1] = 0
+        writeUInt16(8, into: &data, at: 2)
+        writeUInt16(1, into: &data, at: 4)
+        writeUInt16(subtype, into: &data, at: 6)
+        writeUInt16(x, into: &data, at: 8)
+        writeUInt16(y, into: &data, at: 10)
+        return data
+    }
+
     /// Serialize the gesture-scroll subtype using its defined wire layout:
     /// three big-endian Float32 deltas, natural direction, phase, gesture mask,
     /// and framebuffer coordinates in a 32-byte type-23 payload.
@@ -371,6 +421,11 @@ public enum MessageWriter: Sendable {
         data[offset + 1] = UInt8((value >> 16) & 0xFF)
         data[offset + 2] = UInt8((value >> 8)  & 0xFF)
         data[offset + 3] = UInt8(value & 0xFF)
+    }
+
+    private static func writeUInt64(_ value: UInt64, into data: inout Data, at offset: Int) {
+        writeUInt32(UInt32(truncatingIfNeeded: value >> 32), into: &data, at: offset)
+        writeUInt32(UInt32(truncatingIfNeeded: value), into: &data, at: offset + 4)
     }
 
     private static func writeInt16(_ value: Int16, into data: inout Data, at offset: Int) {
