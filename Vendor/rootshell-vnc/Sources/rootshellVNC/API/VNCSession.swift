@@ -4049,6 +4049,10 @@ public final class VNCSession {
     }
 
     private func establishTransport(credentials: VNCCredentials) async throws {
+        if let foreignSession = configuration.foreignSession {
+            try await establishForeignTransport(credentials: credentials, factory: foreignSession)
+            return
+        }
         // A custom transport is built fresh here for every attempt: the
         // reconnect loop lands on this path per retry, and the provider
         // contract requires a usable tunnel each time.
@@ -4101,6 +4105,50 @@ public final class VNCSession {
                 pixelHeight: wantedStandardDesktopSize.height)
         }
 
+        startEventProcessing(transport: transport)
+        try await transport.connect()
+    }
+
+    /// A session over another protocol: the transport runs the driver the
+    /// configuration makes, and everything above it is the same.
+    private func establishForeignTransport(
+        credentials: VNCCredentials, factory: ForeignSessionFactory
+    ) async throws {
+        let provider = configuration.transportProvider
+        let host = credentials.host
+        let port = credentials.port
+        let pixelFormat = configuration.effectivePixelFormat
+        let context = ForeignSessionContext(
+            host: host,
+            port: port,
+            username: credentials.username,
+            password: credentials.password,
+            pixelFormat: pixelFormat,
+            certificateValidationHandler: configuration.certificateValidationHandler,
+            openConnection: {
+                let connection: any RFBConnection = if let provider {
+                    try await provider(host, port)
+                } else {
+                    TCPConnection(host: host, port: port)
+                }
+                try await connection.connect()
+                return connection
+            })
+        let transport = TransportSession(
+            host: host,
+            port: port,
+            password: credentials.password,
+            username: credentials.username,
+            preferredPixelFormat: pixelFormat,
+            foreign: factory(context))
+        // The other protocol sends the pointer's shape; it is drawn here.
+        negotiatedCursorRendering = .client
+        transportSession = transport
+        if let wantedStandardDesktopSize {
+            try await transport.requestStandardDesktopSize(
+                pixelWidth: wantedStandardDesktopSize.width,
+                pixelHeight: wantedStandardDesktopSize.height)
+        }
         startEventProcessing(transport: transport)
         try await transport.connect()
     }

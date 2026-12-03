@@ -417,6 +417,9 @@ public actor TransportSession {
     /// the handshake, when a security type puts the rest of the session
     /// inside messages of its own (RSA-AES).
     private var tcp: any RFBConnection
+    /// The driver of a protocol other than RFB that this session runs
+    /// instead of its own: RDP, for one. See ``ForeignSessionDriver``.
+    private let foreign: (any ForeignSessionDriver)?
     /// What the security type that was negotiated encrypts the stream with.
     private var streamEncryption: VNCContentEncryption?
     /// Whether the connection was injected by the host instead of the default
@@ -943,8 +946,10 @@ public actor TransportSession {
         securityPolicy: VNCSecurityPolicy = .automatic,
         certificateValidationHandler: VNCCertificateValidationHandler? = nil,
         serverKeyValidationHandler: VNCServerKeyValidationHandler? = nil,
-        requiresServerIdentity: Bool = false
+        requiresServerIdentity: Bool = false,
+        foreign: (any ForeignSessionDriver)? = nil
     ) {
+        self.foreign = foreign
         let environment = ProcessInfo.processInfo.environment
         self.runtimeEnvironment = environment
         self.appleMediaTilesPerFrameOverride = appleMediaTilesPerFrameOverride
@@ -1031,6 +1036,18 @@ public actor TransportSession {
     /// After a successful handshake, a background read loop is started that
     /// processes incoming server messages and emits events.
     public func connect() async throws {
+        if let foreign {
+            isDisconnecting = false
+            terminalDisconnectHandled = false
+            let continuation = self.continuation
+            try await foreign.start { event in
+                continuation?.yield(event)
+                if case .disconnected = event { continuation?.finish() }
+            }
+            handshakeComplete = true
+            connectionEstablishedNanos = DispatchTime.now().uptimeNanoseconds
+            return
+        }
         log.info("Starting connection")
 
         isDisconnecting = false
@@ -1129,6 +1146,10 @@ public actor TransportSession {
 
     /// Send a key event to the server.
     public func sendKeyEvent(downFlag: Bool, key: UInt32) async throws {
+        if let foreign {
+            try await foreign.send([.key(downFlag: downFlag, key: key)])
+            return
+        }
         try await sendClientPayload(
             keyEventMessage(downFlag: downFlag, keysym: key, keyCode: nil))
     }
@@ -1154,6 +1175,10 @@ public actor TransportSession {
     /// one awaited write per 6-8 byte message.
     public func sendInputEvents(_ events: [ClientInputEvent]) async throws {
         guard !events.isEmpty else { return }
+        if let foreign {
+            try await foreign.send(events)
+            return
+        }
         var payload = Data()
         for event in events {
             switch event {
@@ -1223,6 +1248,10 @@ public actor TransportSession {
     /// Send a pointer (mouse/touch) event to the server.
     public func sendPointerEvent(buttonMask: UInt8, x: UInt16, y: UInt16) async throws {
         pointerButtonMask = buttonMask
+        if let foreign {
+            try await foreign.send([.pointer(buttonMask: buttonMask, x: x, y: y)])
+            return
+        }
         try await sendClientPayload(pointerMessage(buttonMask: buttonMask, x: x, y: y))
     }
 
@@ -1267,6 +1296,10 @@ public actor TransportSession {
     /// extension used by its media connection. Conventional servers retain
     /// ordinary RFB wheel-button events.
     public func sendScrollEvent(_ event: AppleScrollEvent) async throws {
+        if let foreign {
+            try await foreign.scroll(event)
+            return
+        }
         if supportsApplePreciseInput {
             var payload = ClientMessage.appleScrollEvent(event).serialize()
             if event.momentumPhase == .none, event.scrollPhase != .none {
@@ -1346,6 +1379,10 @@ public actor TransportSession {
     /// Send clipboard content as richly as the server's clipboard protocol
     /// allows; legacy servers get the plain text, or nothing for images.
     public func sendClipboard(_ content: ClipboardContent) async throws {
+        if let foreign {
+            try await foreign.sendClipboard(content)
+            return
+        }
         if Self.shouldUseApplePackedClipboard(
             capabilities: appleServerCapabilities) {
             // Compressing a large image must not hold the actor's read loop.
@@ -1508,6 +1545,9 @@ public actor TransportSession {
     /// ServerInit; the encryption facet upgrades again when Apple's
     /// EncryptionInfo record and ComCryption channel arrive.
     public var handshakeInfo: TransportHandshakeInfo {
+        if let foreign {
+            return foreign.handshake ?? .foreign(contentEncryption: .none)
+        }
         let contentEncryption: VNCContentEncryption
         if let streamEncryption {
             contentEncryption = streamEncryption
@@ -1540,6 +1580,11 @@ public actor TransportSession {
     /// Live traffic statistics. The recent-rate window spans the time since
     /// the previous call (at most one sample per quarter second).
     public func statisticsSnapshot() -> TransportStatistics {
+        if let foreign {
+            return foreign.statistics ?? .foreign(
+                bytesReceived: 0, updates: 0, rectangles: 0, bytesSent: 0,
+                recentBitrateKbps: nil, recentInterval: nil, connectionUptime: nil)
+        }
         let mediaPackets = UInt64(appleRCTLTotalPacketsReceived)
         let lostCumulative = appleMediaReceptionStats.values
             .reduce(UInt64(0)) { $0 + UInt64($1.confirmedLost) }
@@ -1664,6 +1709,8 @@ public actor TransportSession {
 
     /// Request a framebuffer update from the server.
     public func requestFramebufferUpdate(incremental: Bool) async throws {
+        // A foreign protocol sends the picture as it changes.
+        guard foreign == nil else { return }
         if appleAutoUpdateActive {
             // A type-3 request competes with the active type-9 subscription and
             // can make the server enqueue a second reference frame. Renewing
@@ -1695,6 +1742,10 @@ public actor TransportSession {
     /// standard-RFB credit, the next request is deliberately
     /// deferred until this acknowledgement so stale frames cannot queue.
     public func finishFramebufferUpdate() async throws {
+        if let foreign {
+            try await foreign.updateApplied()
+            return
+        }
         unacknowledgedUpdates = max(0, unacknowledgedUpdates - 1)
         defer { resumeFramebufferCreditWaiterIfPossible() }
 
@@ -1778,6 +1829,11 @@ public actor TransportSession {
         pointWidth: UInt16,
         pointHeight: UInt16
     ) async throws -> RemoteDisplayResizeDisposition {
+        if foreign != nil {
+            // Apple's displays fitted to the client: a foreign protocol is
+            // asked for a desktop size through requestStandardDesktopSize.
+            return .waitingForServerSupport
+        }
         let requested = PendingRemoteDisplaySize(
             pixelWidth: pixelWidth,
             pixelHeight: pixelHeight,
@@ -1824,6 +1880,12 @@ public actor TransportSession {
         log.info("Disconnecting")
         isDisconnecting = true
         terminalDisconnectHandled = true
+        if let foreign {
+            // The driver's last event is `.disconnected`, which ends the
+            // stream of events.
+            await foreign.stop()
+            return
+        }
         readTask?.cancel()
         readTask = nil
         appleAutoUpdateRefreshTask?.cancel()
@@ -1853,6 +1915,10 @@ public actor TransportSession {
         origin: String
     ) async {
         continuation?.yield(.error(error))
+        if let foreign {
+            await foreign.stop()
+            return
+        }
         await terminateUnexpectedConnection(error, origin: origin)
     }
 
@@ -4120,6 +4186,10 @@ public actor TransportSession {
         pixelWidth: UInt16,
         pixelHeight: UInt16
     ) async throws {
+        if let foreign {
+            try await foreign.requestDesktopSize(width: pixelWidth, height: pixelHeight)
+            return
+        }
         let requested = PendingRemoteDisplaySize(
             pixelWidth: pixelWidth,
             pixelHeight: pixelHeight,

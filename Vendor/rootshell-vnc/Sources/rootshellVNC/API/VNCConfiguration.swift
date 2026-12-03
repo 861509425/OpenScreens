@@ -197,6 +197,13 @@ public struct VNCConfiguration: Sendable {
         }
     }
 
+    /// Runs the session over a protocol other than RFB — RDP, for one —
+    /// through a driver this makes for each connection attempt. The session,
+    /// its picture, pointer, clipboard and reconnecting work as they do over
+    /// RFB; Apple's extensions are not there. The driver opens its byte
+    /// stream through ``transportProvider`` when one is set.
+    public var foreignSession: ForeignSessionFactory?
+
     /// Host-supplied UDP media path paired with ``transportProvider``. With
     /// both set, High Performance mode stays available over the tunnel.
     public var datagramProvider: VNCDatagramProvider? {
