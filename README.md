@@ -170,9 +170,10 @@ window.</sub>
 | Computer | What OpenScreens speaks to it |
 |---|---|
 | **Mac** | Apple's Screen Sharing, the way Apple's own app does: High Performance mode with sound, Standard and Full Quality. |
-| **Linux** | VNC. TigerVNC, x11vnc and wayvnc each run for real in the [lab](scripts/compat-lab) that comes with the project, and sessions are tested against all three. |
+| **Linux** | VNC. TigerVNC, x11vnc, wayvnc and TurboVNC each run for real in the [lab](scripts/compat-lab) that comes with the project, and sessions are tested against all four. |
 | **Raspberry Pi** | VNC as Raspberry Pi OS turns it on, signed in with your user name and password on the Pi. Tried against the same server set up the same way, and not yet on a Pi itself. |
-| **Windows** | Remote Desktop, built into Windows Pro, Enterprise and Education: nothing to install. Tested against Windows 11. Or VNC, through a server installed there: TightVNC, UltraVNC or RealVNC Server, not tried against yet. |
+| **Windows** | Remote Desktop, built into Windows Pro, Enterprise and Education: nothing to install. Tested against Windows 11. Or VNC, through a server installed there: TightVNC and UltraVNC are tried against Windows 11, RealVNC Server not yet. |
+| **Virtual machines** | The VNC console QEMU gives a virtual machine, as Proxmox, libvirt and virt-manager show it. Keys go by their place, as from a keyboard plugged into the machine. |
 
 The app itself runs on Mac, iPhone and iPad.
 [Setting each of these up](#windows-linux-and-raspberry-pi) is a few lines,
@@ -402,6 +403,10 @@ inside TLS, or with RSA-AES, which is what RealVNC and Raspberry Pi OS use.
   window or screen.
 - **Windows Home**, or anything else without Remote Desktop: install a VNC
   server, such as TightVNC, UltraVNC or RealVNC Server.
+- **A virtual machine** under QEMU, Proxmox or libvirt: connect to its VNC
+  console, the address and port its settings give. Keys reach it by their
+  place on the keyboard, and the machine's own keyboard layout decides what
+  they type, so set that layout to your keyboard's.
 
 A server that encrypts its connections shows a fingerprint the first time,
 as SSH does. Check it against the server's own, and OpenScreens will stop
@@ -413,13 +418,20 @@ for your password without.
 | TigerVNC | VNC password, user name and password, TLS, RSA-AES | TigerVNC 1.15 |
 | wayvnc | as Raspberry Pi OS sets it up, or none | wayvnc 0.9.1 |
 | x11vnc | VNC password, with or without TLS | x11vnc 0.9.17 |
+| TurboVNC | VNC password, with or without TLS | TurboVNC 3.3.2 |
+| TightVNC | VNC password | TightVNC 2.8.91 on Windows 11 |
+| UltraVNC | VNC password | UltraVNC 1.8.3.2 on Windows 11 |
+| QEMU's console | none | QEMU 11.1, with Windows 11 in it |
 | RealVNC Server | RSA-AES, as TigerVNC and wayvnc implement it | not yet a RealVNC server itself |
-| TightVNC, UltraVNC | VNC password | not yet |
 
-The first three are run for real: [`scripts/compat-lab`](scripts/compat-lab)
-starts them in twelve configurations and tests typing, the pointer, the
-clipboard, resizing and encryption against each. If you run one of the
-others, or yours behaves differently, [say how it
+TigerVNC, x11vnc, wayvnc and TurboVNC are run for real:
+[`scripts/compat-lab`](scripts/compat-lab) starts them in fourteen
+configurations and tests typing, the pointer, the clipboard, resizing and
+encryption against each. TightVNC and UltraVNC were tried by hand against
+Windows 11: typing English, Turkish and accented text, the pointer, the
+clipboard both ways, and signing in to Windows through TightVNC. QEMU's
+console was tried with typing and the pointer. If you run one of the others, or
+yours behaves differently, [say how it
 went](https://github.com/burakgon/OpenScreens/issues/1).
 
 ### From outside your network
@@ -496,7 +508,7 @@ No computer to connect to? `swift run --package-path Packages/OpenScreensKit
 openscreens-demo-server` shows a drawn desktop on port 5900.
 
 To try a change against real servers, `scripts/compat-lab/lab.sh test` starts
-TigerVNC, x11vnc and wayvnc in a container and runs a session against each.
+TigerVNC, x11vnc, wayvnc and TurboVNC in a container and runs a session against each.
 It needs Docker, and [its own page](scripts/compat-lab/README.md) says more.
 
 To see what a change does to the picture, `scripts/glass-bench/bench.sh`
@@ -529,6 +541,12 @@ is measured.
   into a Mac as keystrokes. Paste them instead.
 - An SSH server that only offers an RSA host key, or only
   keyboard-interactive sign-in, is not supported.
+- A VNC server without the clipboard extension, such as TightVNC, carries
+  only the characters of Western European languages on its clipboard:
+  others arrive as `?`. Typing them works.
+- A QEMU console takes keys, not characters, so what can be typed into one
+  is what its keyboard layout has. Text typed from the on-screen keyboard
+  goes as the keys of a US keyboard.
 - A VNC server that offers TLS only without a certificate (VeNCrypt's
   anonymous types) or only UltraVNC's MS-Logon cannot be signed in to, and
   neither can one that wants a user name and password sent unencrypted.
