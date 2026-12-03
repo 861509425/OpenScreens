@@ -7,9 +7,10 @@
 **Remote desktop for Mac, iPhone and iPad. Free and open source.**
 
 Control a Mac the way Apple's own Screen Sharing does — High Performance mode,
-sound and a desktop that resizes to fit included — and Linux, Windows and
-Raspberry Pi computers through VNC. Measured on the glass, it puts more of a
-Mac's frames on your screen than Apple's own app does.
+sound and a desktop that resizes to fit included — a Windows PC over Remote
+Desktop with nothing to install on it, and Linux and Raspberry Pi computers
+through VNC. Measured on the glass, it puts more of a Mac's frames on your
+screen than Apple's own app does.
 
 [![CI](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml/badge.svg)](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/burakgon/OpenScreens?label=download)](https://github.com/burakgon/OpenScreens/releases/latest)
@@ -65,6 +66,36 @@ measured: there was no network between the two ends, and no iPhone.
 repository and measures any app that shows a screen in a window. If you
 measure another app with it, or another Mac,
 [say what you got](https://github.com/burakgon/OpenScreens/issues).
+
+## Windows, with nothing to install on it
+
+<img src="docs/images/ipad-windows-remote-desktop.png" width="760" alt="OpenScreens on an iPad, showing a Windows 11 desktop with the Start menu open">
+
+OpenScreens speaks Remote Desktop, the protocol built into Windows, beside
+VNC. Turn Remote Desktop on in the PC's settings, add the PC, and sign in
+with your Windows account. Nothing goes on the PC.
+
+- **Signed in the way Windows asks.** Network Level Authentication: the
+  account is proved before a session starts, over TLS, and the password
+  only goes to a server that has shown it holds the key of its
+  certificate. The certificate is shown the first time, as SSH does.
+- **The picture without loss.** Every pixel as Windows drew it, and the
+  pointer as Windows draws it, with its shadow.
+- **A desktop the size of your screen.** Windows makes its desktop fit
+  the window or the iPhone or iPad, and again whenever that changes.
+- **Typing that just works.** What your keyboard types arrives as typed,
+  whatever keyboard layout Windows uses, and shortcuts with Ctrl, Alt or
+  the Windows key are keys. Key Positions sends every key by its place
+  instead, for games.
+- **The clipboard both ways.** Text copied on either side can be pasted on
+  the other.
+- **The session it should be.** Windows puts you back in the session you
+  left. If you sign out, or someone else takes the session over, the app
+  says so and does not barge back in.
+
+<sub>An iPad in the Simulator, connected over Remote Desktop to a Windows 11
+evaluation copy in a virtual machine. Tested against Windows 11 Enterprise
+(version 26H2), from the Mac, iPhone and iPad apps.</sub>
 
 ## An iPhone Duo, stood up, is a laptop
 
@@ -141,7 +172,7 @@ window.</sub>
 | **Mac** | Apple's Screen Sharing, the way Apple's own app does: High Performance mode with sound, Standard and Full Quality. |
 | **Linux** | VNC. TigerVNC, x11vnc and wayvnc each run for real in the [lab](scripts/compat-lab) that comes with the project, and sessions are tested against all three. |
 | **Raspberry Pi** | VNC as Raspberry Pi OS turns it on, signed in with your user name and password on the Pi. Tried against the same server set up the same way, and not yet on a Pi itself. |
-| **Windows** | VNC, through a server installed there: TightVNC, UltraVNC or RealVNC Server. Not tried against those yet. RDP is not spoken: [say if you want it](https://github.com/burakgon/OpenScreens/issues/2). |
+| **Windows** | Remote Desktop, built into Windows Pro, Enterprise and Education: nothing to install. Tested against Windows 11. Or VNC, through a server installed there: TightVNC, UltraVNC or RealVNC Server, not tried against yet. |
 
 The app itself runs on Mac, iPhone and iPad.
 [Setting each of these up](#windows-linux-and-raspberry-pi) is a few lines,
@@ -156,9 +187,10 @@ to the same Macs. What OpenScreens adds:
 - **iPhone and iPad.** Apple makes no Screen Sharing app for them. Here
   High Performance mode, with sound and a desktop made for the screen in
   your hand, works from a phone.
-- **Computers that are not Macs.** Linux, Windows and Raspberry Pi through
-  the VNC servers people actually run, signed in to the way those servers
-  ask: [see below](#windows-linux-and-raspberry-pi).
+- **Computers that are not Macs.** Windows over Remote Desktop, with
+  nothing to install, and Linux and Raspberry Pi through the VNC servers
+  people actually run, signed in to the way those servers ask:
+  [see below](#windows-linux-and-raspberry-pi).
 - **A way in from anywhere.** Your Tailscale devices listed beside your
   library, and SSH tunnels built in, keys and all.
 - **Files without screen sharing.** An SFTP browser for anything that runs
@@ -341,10 +373,25 @@ you change your mind.
 
 ### Windows, Linux and Raspberry Pi
 
-OpenScreens connects to a VNC server on the other computer, and signs in
-the way that server asks: with a VNC password, with a user name and
-password, inside TLS, or with RSA-AES, which is what RealVNC and Raspberry
-Pi OS use.
+**Windows** is reached with Remote Desktop:
+
+1. On the PC, turn on **Settings › System › Remote Desktop**. It is there
+   in Windows Pro, Enterprise and Education; Windows Home cannot be
+   connected to this way.
+2. In OpenScreens, add the PC as a **Windows PC**: it starts with
+   **Connect With** set to Remote Desktop. In Quick Connect, an address
+   with port 3389, or an `rdp://` one, is a Remote Desktop one.
+3. Sign in with the PC's account. An account on the PC itself is its name;
+   one in a domain is `DOMAIN\name` or `name@domain`; a Microsoft account
+   is its email address and its password — not the PIN.
+
+The first time, OpenScreens shows the fingerprint of the certificate the
+PC made for Remote Desktop, as SSH shows a key.
+
+Linux and Raspberry Pi, and Windows without Remote Desktop, are reached
+through a VNC server on the other computer. OpenScreens signs in the way
+that server asks: with a VNC password, with a user name and password,
+inside TLS, or with RSA-AES, which is what RealVNC and Raspberry Pi OS use.
 
 - **Raspberry Pi OS.** Turn on VNC under **Raspberry Pi Configuration ›
   Interfaces**, or with `sudo raspi-config`. Add the Pi in OpenScreens and
@@ -353,9 +400,8 @@ Pi OS use.
   screen you are sitting at, or wayvnc on a Wayland desktop. With TigerVNC,
   and wayvnc on a screen of its own, the desktop takes the size of your
   window or screen.
-- **Windows.** Install a VNC server: TightVNC, UltraVNC or RealVNC Server.
-  OpenScreens does not speak RDP, the remote desktop that comes with
-  Windows; [say if you want it to](https://github.com/burakgon/OpenScreens/issues/2).
+- **Windows Home**, or anything else without Remote Desktop: install a VNC
+  server, such as TightVNC, UltraVNC or RealVNC Server.
 
 A server that encrypts its connections shows a fingerprint the first time,
 as SSH does. Check it against the server's own, and OpenScreens will stop
@@ -428,7 +474,16 @@ swift test --package-path Packages/OpenScreensKit
 ```
 
 runs the unit tests and the end-to-end tests, which connect a real session to
-a small screen-sharing server on loopback. The SSH tests start a private,
+a small screen-sharing server on loopback. The Remote Desktop client is a
+package of its own, which builds and tests on Linux too:
+
+```sh
+swift test --package-path Packages/RDP
+```
+
+Its tests check NTLM against the example in Microsoft's specification, and
+the codecs against FreeRDP's own decoder, on bitmaps a Windows 11 server
+sent and on ones FreeRDP encoded. The SSH tests start a private,
 unprivileged `sshd` and skip themselves where that is not possible. The
 interface tests drive the iPhone app with touches and key presses:
 
@@ -456,6 +511,7 @@ Packages/OpenScreensKit/
   OpenScreensCore        Library, sync, discovery, SSH, key translation — no UI
   OpenScreensUI          SwiftUI interface, session controller, the two canvases
   RFBTestServer          A tiny screen-sharing server for tests and demos
+Packages/RDP             The Remote Desktop client: OpenScreens' own
 Vendor/rootshell-vnc     The protocol engine, with local changes as commits
 ```
 
@@ -477,13 +533,19 @@ is measured.
   anonymous types) or only UltraVNC's MS-Logon cannot be signed in to, and
   neither can one that wants a user name and password sent unencrypted.
   Give it a VNC password, or tunnel through SSH.
-- RDP is not supported.
+- Over Remote Desktop there is no sound yet, no second display and no
+  files, and the picture comes as Windows' bitmaps rather than video: fast
+  on a local network, heavier than it could be on a slow one. A server
+  that wants Remote Desktop licensing (a Remote Desktop Services host), a
+  Remote Desktop Gateway or a Connection Broker's redirection cannot be
+  reached yet, and signing in is with a password, not a smart card.
 
 ## Questions people ask
 
-**Does it work with Windows and Linux?** It controls them, through a VNC
-server: [how](#windows-linux-and-raspberry-pi). The app itself runs on Mac,
-iPhone and iPad.
+**Does it work with Windows and Linux?** It controls them: Windows over
+Remote Desktop, built into it, and Linux through a VNC server:
+[how](#windows-linux-and-raspberry-pi). The app itself runs on Mac, iPhone
+and iPad.
 
 **Will there be a version for Windows, Linux or Android?** Not as things
 stand. The interface is SwiftUI and the picture is decoded with Apple's
