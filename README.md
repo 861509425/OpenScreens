@@ -15,6 +15,7 @@ Mac's frames on your screen than Apple's own app does.
 [![Release](https://img.shields.io/github/v/release/burakgon/OpenScreens?label=download)](https://github.com/burakgon/OpenScreens/releases/latest)
 ![Runs on](https://img.shields.io/badge/runs%20on-macOS%2026%20%C2%B7%20iOS%2026%20%C2%B7%20iPadOS%2026-black)
 ![Controls](https://img.shields.io/badge/controls-Mac%20%C2%B7%20Linux%20%C2%B7%20Windows%20%C2%B7%20Raspberry%20Pi-2ea043)
+![Languages](https://img.shields.io/badge/in-English%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-8250df)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -255,6 +256,12 @@ to the same Macs. What OpenScreens adds:
 - **Stood up half open, an iPhone Duo is a laptop**, with a MacBook's
   keyboard and trackpad on the half lying down, and **a display on the
   phone's cable takes the desktop**: [above](#an-iphone-duo-stood-up-is-a-laptop).
+
+**In your language**
+
+- English and Simplified Chinese (简体中文), as the system is set. VNC, SSH,
+  Tailscale and the names of the three modes stay as they are.
+  [Another language](CONTRIBUTING.md#translations) is welcome.
 
 **Keeping up to date**
 
