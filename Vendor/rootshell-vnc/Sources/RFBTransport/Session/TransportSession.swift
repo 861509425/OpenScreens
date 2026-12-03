@@ -246,6 +246,12 @@ public enum SessionEvent: Sendable {
     /// The server reported a state change other than "nothing happened".
     case appleStateChange(AppleStateChange)
 
+    /// The server ended the session on purpose — someone signed out, another
+    /// connection took the session over, an administrator closed it — and
+    /// said why. Reconnecting would undo what they did, so the session does
+    /// not.
+    case sessionEnded(reason: String)
+
     /// Standard RFB multi-screen layout received.
     case desktopLayout(ExtendedDesktopSizePayload)
 

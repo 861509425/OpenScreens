@@ -1302,6 +1302,8 @@ public final class VNCSession {
     /// A deliberate ``connect(credentials:)`` or ``retryConnection()``
     /// clears it.
     public private(set) var endedByRemoteUser = false
+    /// Why the server ended the session, when it said.
+    public private(set) var remoteEndReason: String?
     #if canImport(UIKit)
     @ObservationIgnored
     private var backgroundLifecycleTask: Task<Void, Never>?
@@ -1408,6 +1410,7 @@ public final class VNCSession {
         consecutiveMediaStreamRestarts = 0
         automaticRecoveryDeclined = false
         endedByRemoteUser = false
+        remoteEndReason = nil
         highPerformanceFallbackReason = nil
         connectionState = .connecting
         connectionPhaseDescription = String(localized: "Opening connection…", bundle: .module)
@@ -1564,6 +1567,7 @@ public final class VNCSession {
         // were waiting for.
         automaticRecoveryDeclined = false
         endedByRemoteUser = false
+        remoteEndReason = nil
         scheduleReconnect(immediate: true)
     }
 
@@ -1591,6 +1595,7 @@ public final class VNCSession {
         consecutiveMediaStreamRestarts = 0
         automaticRecoveryDeclined = false
         endedByRemoteUser = false
+        remoteEndReason = nil
 
         // Mirror the proven media-bootstrap recovery path: close the old
         // transport while the reconnect task performs ordered cleanup and
@@ -2305,6 +2310,11 @@ public final class VNCSession {
                 logger.info("The session was ended at the remote computer")
                 endedByRemoteUser = true
             }
+
+        case .sessionEnded(let reason):
+            logger.info("The server ended the session: \(reason)")
+            endedByRemoteUser = true
+            remoteEndReason = reason
 
         case .desktopLayout(let layout):
             await updateRemoteDisplayRegions(layout.screens)
