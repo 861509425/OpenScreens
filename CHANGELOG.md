@@ -3,6 +3,50 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.6.0
+
+- **The trackpad is a Mac's trackpad.** The trackpad under the picture,
+  the lower half of an iPhone Duo stood up as a laptop, and the phone
+  itself with a display on its cable now read every finger in one place,
+  the way a Mac's trackpad does, and a gesture stays what it started as.
+  Two fingers that start a scroll keep scrolling however far they drift
+  apart, the finger that leaves the glass last moves nothing, and a scroll
+  let go while moving coasts on the deck under the picture too, where it
+  used to stop dead. A pinch is the Mac's own pinch to zoom and two fingers
+  turning turn a photo or a map, sent as Apple's Screen Sharing sends
+  them, so a map or a page zooms smoothly around the pointer instead of a
+  step at a time with ⌘+ and ⌘−. A three-finger tap looks up the word under
+  the pointer the same way. Sent to a Mac with macOS 27.2, a window there
+  saw every pinch, turn, smart zoom and Look Up arrive with its phases and
+  amounts. Mission Control, App Exposé and Spaces have no message of their
+  own and are still sent as their keys.
+- **The same with a Magic Keyboard on an iPad, and in the Mac app.** A
+  pinch or a turn on the trackpad goes to the Mac. In the Mac app, a pinch
+  with Option held zooms the picture instead, as every pinch used to.
+- **Two fingers on the picture decide once.** On the screen itself, two
+  fingers zoomed the picture as soon as they had spread 7%, before a
+  scroll had gone 10 points, so a scroll that drifted turned into a zoom.
+  They now do whichever their movement is mostly made of, and keep doing
+  it. The last finger of a scroll no longer stops the page coasting or
+  moves the pointer.
+- **A lost packet no longer holds up the pictures after it.** In 1.5.3 the
+  picture standing in for a lost one gave no picture of its own, and the
+  pictures after it waited for it, up to a tenth of a second, then came
+  together. With one packet in 500 lost on purpose, measured on the
+  display: 1.5.3 showed 35 of the Mac's 50 pictures a second, 67 to 82
+  pairs a run arriving together; 1.6.0 puts 45 to 46 on the screen, and 3 to 6 pairs.
+  What 1.5.3 said needs correcting: at that rate of loss the moving part
+  of the picture is damaged, in both, until the Mac redraws it.
+- **The statistics say when a session goes through Tailscale.** A Mac
+  saved from the Tailscale list is reached through Tailscale even at home,
+  and on an iPhone every packet of the picture then passes through
+  Tailscale's network extension. On the same network, the same Mac from
+  the Nearby list is reached directly.
+- **ProMotion displays refresh at 120 Hz while the picture moves**, and
+  slow down again when it stands still. At 60 Hz a Mac's 50 pictures a
+  second cannot be shown evenly; at 120 Hz each lands within 8 ms of its
+  time. Not measured: there was no iPhone or iPad at hand.
+
 ## 1.5.3
 
 - **High Performance keeps moving on Wi-Fi.** A Mac never sends a lost

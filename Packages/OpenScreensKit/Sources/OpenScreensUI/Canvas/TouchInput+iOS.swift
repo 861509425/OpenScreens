@@ -377,8 +377,7 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
     @objc private func handlePan(_ recognizer: UIPanGestureRecognizer) {
         guard session.canSendInput, !touchState.isDragging else { return }
         if recognizer.state == .began,
-           CACurrentMediaTime() - touchState.multiFingerEnded < Self.stragglerAllowance
-            || touchState.twoFingerMode != .undecided {
+           CACurrentMediaTime() - touchState.multiFingerEnded < Self.stragglerAllowance {
             // The last finger of a scroll sliding off: it neither moves the
             // pointer nor stops the content coasting.
             touchState.ignoresStraggler = true
@@ -481,15 +480,15 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
                 phase: .changed)
         case .ended, .cancelled, .failed:
             touchState.multiFingerEnded = CACurrentMediaTime()
-            twoFingersMayHaveLifted()
-            // A zoom is ended by the pinch that made it.
-            guard touchState.twoFingerMode == .scroll else { return }
-            touchState.twoFingerMode = .undecided
-            let velocity = touchState.velocity.velocity(at: CACurrentMediaTime())
-            endScroll(cancelled: recognizer.state != .ended)
-            if recognizer.state == .ended {
-                startMomentum(velocity: velocity)
+            if touchState.twoFingerMode == .scroll, touchState.scrollIsActive {
+                let velocity = touchState.velocity.velocity(at: CACurrentMediaTime())
+                endScroll(cancelled: recognizer.state != .ended)
+                if recognizer.state == .ended {
+                    startMomentum(velocity: velocity)
+                }
             }
+            // A zoom is ended by the pinch that made it.
+            twoFingersMayHaveLifted()
         default:
             break
         }
@@ -534,7 +533,6 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
             touchState.twoFingerLastCentroid = centroid
         default:
             if touchState.twoFingerMode == .zoom {
-                touchState.twoFingerMode = .undecided
                 touchState.multiFingerEnded = CACurrentMediaTime()
             }
             twoFingersMayHaveLifted()
@@ -569,7 +567,9 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
     }
 
     /// Lets the next two fingers be decided afresh once neither the pan nor
-    /// the pinch is following these.
+    /// the pinch is following these. Either may have decided for fingers the
+    /// other never saw: a pinch follows three fingers too, and a pan two that
+    /// never spread.
     private func twoFingersMayHaveLifted() {
         let following: [UIGestureRecognizer.State] = [.began, .changed]
         let busy = gestureRecognizers?.contains {
@@ -577,9 +577,12 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
                 || ($0 as? UIPanGestureRecognizer)?.minimumNumberOfTouches == 2)
                 && following.contains($0.state)
         } ?? false
-        if !busy {
-            touchState.twoFingerStarted = false
+        guard !busy else { return }
+        touchState.twoFingerStarted = false
+        if touchState.scrollIsActive {
+            endScroll(cancelled: true)
         }
+        touchState.twoFingerMode = .undecided
     }
 
     /// Whether the pinch under way is on a trackpad rather than the glass,

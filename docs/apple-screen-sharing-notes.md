@@ -113,6 +113,41 @@ codes.
 Caps Lock is a held key here: the Mac's Caps Lock is on for as long as key
 code 57 is reported down.
 
+## Trackpad gestures
+
+Type `0x17` carries a Mac's trackpad gestures too, each as its own subtype.
+The layouts are those of Apple's viewer, read with the server's parser, and
+were checked by sending them to a Mac and logging, in a window there, what
+its apps were handed.
+
+```
+17 00 00 20 00 02 00 03   pinch, version 2: size 32, subtype 3
+<magnification: f64>      how much larger since the last event, 0.01 is 1%
+<x: u16> <y: u16>
+<phase: u64>              1 began, 2 changed, 4 ended, 8 cancelled
+<mask: u64>               4, what the server itself uses
+```
+
+A turn is the same with subtype 5 and the degrees turned, anticlockwise
+positive, in place of the magnification. A two-finger double tap, smart
+zoom, is subtype 4, and a three-finger tap, Look Up, subtype 7; both are
+`00 08 00 01` and the subtype, then x and y, and nothing else.
+
+**A pinch or a turn needs a gesture series around it.** The server posts
+each message as it comes and keeps no state, and macOS 27.2 drops a pinch
+or a turn posted on its own: the server logged every one, and no app saw
+any. Opened with the gesture-begin message (subtype 1) and closed with the
+gesture-end one (subtype 2), whose `u32` says what kind of series it is,
+they arrive, phases and amounts as sent. The kind has to be 6, which is a
+scroll's; 0, 3, 5 and 8, the last three the kinds of a touch, a turn and
+a pinch, were all dropped. Smart zoom and Look Up need no series. Look Up arrives as the
+Mac's Look Up hot key pressed and let go where the message says.
+
+Subtype 6 is the old three-finger swipe between pages; a two-finger one is
+a scroll. Mission Control, App Exposé and switching spaces have no message:
+neither the server nor Apple's viewer can make the Dock's own swipe, so
+OpenScreens sends the keys for them.
+
 ## Keyboard input source
 
 ```

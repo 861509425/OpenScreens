@@ -601,7 +601,6 @@ enum DebugAutomation {
             "cursorRendering": session.engine.activeCursorRendering.rawValue,
             "encryption": String(describing: session.engine.negotiatedContentEncryption),
             "clipboardRequest": session.engine.supportsRemoteClipboardRequest,
-            "serverName": session.engine.serverName,
             "route": String(describing: session.route),
             "securityType": session.engine.getDiagnostics().selectedSecurityType.map { String(describing: $0) } ?? "",
         ]

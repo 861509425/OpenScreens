@@ -416,48 +416,11 @@ public final class RemoteCanvasView: NSView {
         }
     }
 
-    /// A pinch on this Mac's trackpad is the other Mac's, as it is in
-    /// Apple's Screen Sharing: a map or a photo there zooms. With Option
-    /// held it zooms the picture here instead, which is also what it does
-    /// for a computer that takes no gestures.
     public override func magnify(with event: NSEvent) {
-        if let phase = remoteGesturePhase(of: event), let point = remotePoint(event) {
-            if phase == .began { session.pointer(buttons: buttons, at: point) }
-            session.magnify(by: event.magnification, phase: phase, at: point)
-            return
-        }
         session.viewport.magnify(by: 1 + event.magnification, around: viewPoint(event))
     }
 
-    /// Two fingers turning on this Mac's trackpad turn a photo or a map on
-    /// the other Mac.
-    public override func rotate(with event: NSEvent) {
-        guard let phase = remoteGesturePhase(of: event), let point = remotePoint(event) else { return }
-        if phase == .began { session.pointer(buttons: buttons, at: point) }
-        session.rotate(by: CGFloat(event.rotation), phase: phase, at: point)
-    }
-
-    /// The phase of a pinch or a turn that goes to the other Mac, or nil
-    /// for one that stays here.
-    private func remoteGesturePhase(of event: NSEvent) -> TrackpadPhase? {
-        guard session.sendsNativeGestures, session.canSendInput,
-              !event.modifierFlags.contains(.option) else { return nil }
-        switch event.phase {
-        case .began: return .began
-        case .changed: return .changed
-        case .ended: return .ended
-        case .cancelled: return .cancelled
-        default: return nil
-        }
-    }
-
     public override func smartMagnify(with event: NSEvent) {
-        if session.sendsNativeGestures, session.canSendInput,
-           !event.modifierFlags.contains(.option), let point = remotePoint(event) {
-            session.pointer(buttons: buttons, at: point)
-            session.smartMagnify(at: point)
-            return
-        }
         let anchor = viewPoint(event)
         NSAnimationContext.runAnimationGroup { _ in
             if session.viewport.isTransformed {

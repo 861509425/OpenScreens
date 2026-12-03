@@ -51,8 +51,11 @@ screen than Apple's own app does.
   again, and the Mac app's hardware decoder gave up on every picture after
   it: one packet lost on Wi-Fi and High Performance did not move again.
   The picture before a lost one now stands in for it, in the iPhone and
-  iPad app too. With one packet in 500 lost, the Mac app shows 26 of the
-  Mac's 30 pictures a second, where it showed none.
+  iPad app too, and the pictures after it come on time. With one packet in
+  500 lost on purpose, 45 to 46 of the Mac's 50 pictures a second go to
+  the screen, evenly; 1.5.2 showed none, and 1.5.3 35, in clumps. At that
+  rate of loss, what moves on the screen is damaged until the Mac redraws
+  it.
 
 Measured on the glass: a program reads, off the display itself, which of
 the other screen's frames a session showed, and how many refreshes late. A
@@ -121,9 +124,12 @@ the phone is stood up.
   stays on. With no function row, fn and the number row give Escape and F1
   to F12.
 - **All of the lower half is the trackpad**, edge to edge, though only its
-  middle is drawn as one. One finger moves and clicks, two scroll and
-  right-click, a pinch zooms with ⌘+ and ⌘−, three tap to look a word up,
-  and three or four swipe for Mission Control, App Exposé and Spaces.
+  middle is drawn as one, and it is a Mac's trackpad. One finger moves and
+  clicks, a tap and a half drags, two scroll and coast and right-click, a
+  pinch and a turn reach the Mac as its own pinch to zoom and rotate, three
+  tap to look a word up, and three or four swipe for Mission Control, App
+  Exposé and Spaces. A gesture stays what it started as: a scroll whose
+  fingers drift apart does not start zooming.
 - **Each way of holding it can keep its own answers** — how touches drive
   the pointer, whether the desktop is sized for the screen or for any Mac
   window, and whether the trackpad deck is out — under **Folding** in a
@@ -246,6 +252,10 @@ to the same Macs. What OpenScreens adds:
   a trackpad. Two-finger scrolling with momentum, pinch to zoom, right-click
   and drag gestures, a key bar for modifiers, arrows and function keys, and
   full support for hardware keyboards, trackpads, mice and Apple Pencil.
+- **A Mac's trackpad gestures, as a Mac's.** The trackpad deck, an iPad's
+  Magic Keyboard and the Mac app's own trackpad send a pinch, a turn, a
+  smart zoom and Look Up the way Apple's Screen Sharing does, so a map or a
+  photo on the Mac zooms and turns smoothly under the pointer.
 - The picture has the screen to itself. The controls stand beside it where
   the screen has a strip to spare — the cover display of an iPhone Duo, any
   iPhone on its side — and elsewhere go away to a small handle the moment

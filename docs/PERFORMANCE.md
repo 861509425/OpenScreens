@@ -153,6 +153,46 @@ before, which the eye takes as one, and the picture once stopped for
 56 ms. 1.5.3 waits 20 ms: as long as a packet that came out of order could
 take, and no longer.
 
+**Seen on the display, the clumps were not all gone.** The figures above
+count pictures decoded, not pictures shown in turn. Put through the glass
+bench in 1.6.0's work, with a moving picture of 50 a second and one packet
+in 500 thrown away, 1.5.3 put 35 pictures a second on the screen, many of
+them two at once: the picture made to stand in for a lost one gives no
+picture of its own, and the part of the app that puts decoded pictures
+back in order waited for it, up to a tenth of a second, then let the held
+ones through together. 1.6.0 tells it not to wait.
+
+| One packet in 500 lost, three runs each | 1.5.3 | 1.6.0 |
+|---|---|---|
+| Pictures put on the screen a second, of 50 | 34.5–35.3 | 44.7–46.1 |
+| Two pictures within 8 ms of each other, a run | 67–82 | 3–6 |
+
+The glass showed something else the counts had not: **at that rate of
+loss the moving part of the picture is damaged**, in 1.5.3 and in 1.6.0
+alike. The meter could read the code it draws in the moving window in only
+0 to 2% of the session's pictures, against all of them with nothing lost.
+A picture standing in for a lost one is right where nothing moved; where
+something did, the pictures after it carry the difference forward until
+the Mac redraws that part, and at four losses a second it never catches
+up. A desktop where little moves keeps little of it. What would set it
+right is the recovery Apple's own viewer gets from the Mac, which answers
+feedback this app does not yet send.
+
+**Pictures shown at the pace they were taken** were tried as well, and are
+not on. A Mac stamps each picture with when it took it, exactly 20 ms apart
+at 50 Hz, but the pictures reach a viewer on the same Mac up to 5 ms early
+or late. Shown the moment they are ready, a picture that lands near the
+edge of a refresh can share one with the next and never be seen. Holding
+each back to its own time plus a delay kept the same from picture to
+picture should give every picture a refresh of its own. Measured three
+times in each case, it did not do better than showing pictures at once in
+every case, and in one run, with nothing lost, only 42% of refreshes
+showed one new picture each, against 89 to 100% shown at once: a time
+that falls on the edge of a refresh is shown on one side of it or the
+other from one picture to the next. It needs placing against the
+display's own refreshes first. It stays in the app, off, behind
+`ROOTSHELL_VNC_PACING=1`.
+
 ## The first picture
 
 From starting the app with an address to open until the other screen is on
@@ -168,6 +208,14 @@ now.
 - **An iPhone or an iPad losing packets.** Their hardware decoder was taken
   to fail a picture with a missing reference as a Mac's does. Pictures
   stand in for lost ones the same way there.
+- **Tailscale.** A Mac saved with its Tailscale address is reached through
+  Tailscale even on the same Wi-Fi, and on an iPhone every packet of the
+  picture then goes through Tailscale's network extension. What that costs
+  was not measured; the statistics now say when a session goes that way.
+- **A ProMotion display at 120 Hz.** While pictures arrive, an iPhone or
+  iPad is asked to refresh at 120 Hz, where each lands within 8 ms of its
+  time; at 60 Hz a Mac's 50 pictures a second cannot be shown evenly. No
+  device was at hand to see what it changes.
 - **A desktop sent as four bands**, larger than 4K, which loses a picture
   as it did before: the stand-ins are made for a desktop sent whole.
 - **Apple's Screen Sharing in High Performance.** It could not be made to
