@@ -59,7 +59,11 @@ struct SessionScreen: View {
             if display.isConnected {
                 // The desktop is on the display; the phone is what is under
                 // a laptop's screen.
-                ExternalDisplayControls(session: session, onClose: requestClose)
+                ExternalDisplayControls(
+                    session: session,
+                    onCurtain: toggleCurtain,
+                    onSettings: { showsSettings = true },
+                    onClose: requestClose)
             } else {
                 onPhone
             }
@@ -632,10 +636,14 @@ private struct ToolbarButton: View {
 /// trackpad, because the phone is what is in the hand and the display cannot
 /// be touched.
 private struct ExternalDisplayControls: View {
+    @Environment(AppModel.self) private var model
     let session: RemoteSession
+    let onCurtain: () -> Void
+    let onSettings: () -> Void
     let onClose: () -> Void
 
     @State private var showsKeyboard = false
+    @State private var showsFiles = false
 
     var body: some View {
         ZStack {
@@ -691,6 +699,10 @@ private struct ExternalDisplayControls: View {
             try? await Task.sleep(for: .milliseconds(80))
             session.startIfNeverStarted()
         }
+        .sheet(isPresented: $showsFiles) {
+            FileBrowserView(computer: session.computer)
+                .environment(model)
+        }
     }
 
     /// The screen below the strip, drawn as a trackpad and working as one.
@@ -744,6 +756,21 @@ private struct ExternalDisplayControls: View {
                     ToolbarIcon(systemName: "command")
                 }
                 .accessibilityLabel("Shortcuts")
+                // What the session's own controls have besides, which on
+                // the phone's screen are over the picture.
+                Menu {
+                    ClipboardMenuItems(session: session)
+                    Divider()
+                    RemoteActionMenuItems(session: session, onCurtain: onCurtain)
+                    Button("Browse Files…", systemImage: "folder") {
+                        showsFiles = true
+                    }
+                    Divider()
+                    Button("Connection Settings…", systemImage: "slider.horizontal.3", action: onSettings)
+                } label: {
+                    ToolbarIcon(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("More")
             }
             ToolbarButton("Disconnect", systemName: "xmark", tint: .red, action: onClose)
         }
