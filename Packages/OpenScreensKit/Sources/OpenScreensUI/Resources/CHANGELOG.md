@@ -3,6 +3,20 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.5.2
+
+- **Capitals typed over Remote Desktop no longer bring up Sticky Keys.**
+  Each capital or symbol typed with Shift sent Shift to Windows as well,
+  and five of them with nothing but characters between made Windows offer
+  to turn Sticky Keys on; its dialog took the keys typed after it. Shift
+  and AltGr now go to Windows only with a key or a click that needs them,
+  such as Shift and an arrow to select.
+- **OpenScreens for Linux, as a preview.** The Remote Desktop client of
+  these apps, in a GTK 4 window: Windows PCs, with the desktop made the size
+  of the window, the clipboard both ways and the PC's certificate checked
+  as the other apps check it. It is a download beside the Mac app's on the
+  project's releases. VNC and Macs are not in it yet.
+
 ## 1.5.1
 
 - **The console of a virtual machine takes keys by their place.** QEMU's
