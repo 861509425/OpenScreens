@@ -131,17 +131,23 @@ struct ExternalDisplayRoot: View {
                     status(
                         symbol: "desktopcomputer",
                         title: session.computer.displayName,
-                        detail: "Connecting… Follow along on your iPhone.")
+                        detail: "Connecting… Follow along on your \(device).")
                 }
             } else {
                 status(
                     symbol: "macbook.and.iphone",
                     title: "OpenScreens",
-                    detail: "Choose a computer on your iPhone to show it here.")
+                    detail: "Choose a computer on your \(device) to show it here.")
             }
         }
         .preferredColorScheme(.dark)
         .persistentSystemOverlays(.hidden)
+    }
+
+    /// What the device the display is plugged into is called, an iPad
+    /// being one too.
+    private var device: String {
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
     }
 
     private func status(symbol: String, title: String, detail: String) -> some View {
