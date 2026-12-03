@@ -103,7 +103,11 @@ public enum MessageWriter: Sendable {
     ///
     /// Wire layout: [6] [padding×3] [length UInt32] [text bytes] = 8 + length.
     public static func writeClientCutText(_ text: String) -> Data {
-        let textBytes = Data(text.utf8)
+        // The text is Latin-1, as the RFB specification has it and as
+        // servers without the clipboard extension read it: TightVNC and
+        // x11vnc turn UTF-8 here into "Ã©" for "é". What Latin-1 cannot
+        // carry becomes "?".
+        let textBytes = text.data(using: .isoLatin1, allowLossyConversion: true) ?? Data()
         var data = Data(count: 8 + textBytes.count)
         data[0] = 6
         data[1] = 0  // padding

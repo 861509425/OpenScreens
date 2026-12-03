@@ -1426,6 +1426,17 @@ public actor TransportSession {
         }
     }
 
+    /// The text of a ServerCutText. The specification says Latin-1, but
+    /// some servers send UTF-8, which is read as such when it is valid, and
+    /// TightVNC sends Windows' own code page, whose "€", "—" and curly
+    /// quotes are control characters in Latin-1 that no clipboard holds.
+    static func serverCutText(_ data: Data) -> String {
+        String(data: data, encoding: .utf8)
+            ?? String(data: data, encoding: .windowsCP1252)
+            ?? String(data: data, encoding: .isoLatin1)
+            ?? ""
+    }
+
     public func sendClipboardText(_ text: String) async throws {
         try await sendClipboard(.text(text))
     }
@@ -3202,9 +3213,7 @@ public actor TransportSession {
                 context: "ServerCutText")
         }
         let textData = try await readControlChannel(exactly: Int(length))
-        let text = String(data: textData, encoding: .utf8)
-            ?? String(data: textData, encoding: .isoLatin1)
-            ?? ""
+        let text = Self.serverCutText(textData)
 
         let actions = stateMachine.handle(event: .receivedServerCutText(text))
         for action in actions { await executeActionNoThrow(action) }
@@ -4941,9 +4950,7 @@ public actor TransportSession {
         guard base + 8 + length <= appleDecryptedRFBBuffer.endIndex else { return false }
 
         let textData = Data(appleDecryptedRFBBuffer[base + 8..<base + 8 + length])
-        let text = String(data: textData, encoding: .utf8)
-            ?? String(data: textData, encoding: .isoLatin1)
-            ?? ""
+        let text = Self.serverCutText(textData)
         appleDecryptedRFBBuffer.removeSubrange(base..<base + 8 + length)
         continuation?.yield(.clipboardContent(.text(text)))
         return true
