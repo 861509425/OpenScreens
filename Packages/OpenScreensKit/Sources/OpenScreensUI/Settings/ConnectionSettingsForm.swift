@@ -10,6 +10,8 @@ struct ConnectionSettingsForm: View {
     @Binding var settings: ConnectionSettings
     /// The kind of computer being configured, which decides what is offered.
     var kind: ComputerKind = .mac
+    /// How its screen is shared. Remote Desktop has no modes to choose.
+    var remoteProtocol: ScreenSharingProtocol = .vnc
     #if os(iOS)
     /// The posture the folding section is editing the settings of.
     @State private var editedPosture: DevicePosture = .folded
@@ -42,7 +44,44 @@ struct ConnectionSettingsForm: View {
         reliabilitySection
     }
 
+    @ViewBuilder
     private var pictureSection: some View {
+        if remoteProtocol == .rdp {
+            remoteDesktopPictureSection
+        } else {
+            vncPictureSection
+        }
+    }
+
+    /// Remote Desktop sends the picture without loss and the pointer as its
+    /// shape, so of the picture's settings only the size and the scaling
+    /// are anyone's to choose.
+    private var remoteDesktopPictureSection: some View {
+        Section {
+            Picker("Desktop Size", selection: $settings.resolution) {
+                ForEach(ResolutionMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            if settings.resolution == .matchWindow {
+                Toggle(isOn: $settings.moreSpace) {
+                    Text("More Space on Small Screens")
+                    Text("A wider desktop on a phone. What is on it is smaller.")
+                }
+            }
+            Picker("Scaling", selection: $settings.scaling) {
+                ForEach(ScalingMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+        } header: {
+            Text("Picture")
+        } footer: {
+            Text("Remote Desktop sends the picture without losing any of its detail. Fit This Display has Windows make its desktop the size of the window.")
+        }
+    }
+
+    private var vncPictureSection: some View {
         Section {
             Picker("Mode", selection: $settings.quality) {
                 ForEach(QualityMode.allCases) { mode in
@@ -284,8 +323,8 @@ struct ConnectionSettingsForm: View {
     private var keyboardSection: some View {
         Section {
             Picker("Typing", selection: keyboardInput) {
-                ForEach(KeyboardInputMode.choices(for: kind)) { mode in
-                    Text(mode.title(for: kind)).tag(mode)
+                ForEach(KeyboardInputMode.choices(for: kind, over: remoteProtocol)) { mode in
+                    Text(mode.title(for: kind, over: remoteProtocol)).tag(mode)
                 }
             }
 
@@ -297,7 +336,8 @@ struct ConnectionSettingsForm: View {
         } header: {
             Text("Keyboard")
         } footer: {
-            Text(RemoteSession.sentences(keyboardInput.wrappedValue.explanation(for: kind), shortcutsFooter))
+            Text(RemoteSession.sentences(
+                keyboardInput.wrappedValue.explanation(for: kind, over: remoteProtocol), shortcutsFooter))
         }
     }
 
@@ -305,7 +345,7 @@ struct ConnectionSettingsForm: View {
     /// has: a setting carried over from another kind falls back to Automatic.
     private var keyboardInput: Binding<KeyboardInputMode> {
         Binding {
-            KeyboardInputMode.choices(for: kind).contains(settings.keyboardInput)
+            KeyboardInputMode.choices(for: kind, over: remoteProtocol).contains(settings.keyboardInput)
                 ? settings.keyboardInput
                 : .automatic
         } set: {

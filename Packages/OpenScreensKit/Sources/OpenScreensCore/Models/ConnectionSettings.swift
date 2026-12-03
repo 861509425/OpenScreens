@@ -558,20 +558,34 @@ public enum KeyboardInputMode: String, Codable, CaseIterable, Identifiable, Send
     public var id: Self { self }
 
     /// The modes that behave differently on a kind of computer.
-    public static func choices(for kind: ComputerKind) -> [KeyboardInputMode] {
+    public static func choices(
+        for kind: ComputerKind, over remoteProtocol: ScreenSharingProtocol = .vnc
+    ) -> [KeyboardInputMode] {
         kind.isApple ? [.automatic, .keystrokes] : [.automatic, .keystrokes, .unicode]
     }
 
-    public func title(for kind: ComputerKind) -> String {
+    public func title(for kind: ComputerKind, over remoteProtocol: ScreenSharingProtocol = .vnc) -> String {
         switch self {
         case .automatic: String(localized: "Automatic")
-        case .keystrokes: kind.isApple ? String(localized: "Key Positions") : String(localized: "Option Is Alt")
+        case .keystrokes:
+            kind.isApple || remoteProtocol == .rdp
+                ? String(localized: "Key Positions") : String(localized: "Option Is Alt")
         case .unicode: String(localized: "Option Types Characters")
         }
     }
 
-    public func explanation(for kind: ComputerKind) -> String {
-        switch (self, kind.isApple) {
+    public func explanation(for kind: ComputerKind, over remoteProtocol: ScreenSharingProtocol = .vnc) -> String {
+        if remoteProtocol == .rdp {
+            switch self {
+            case .automatic:
+                return String(localized: "Types what your keyboard types, whichever keyboard layout Windows uses. Option works as Alt, except where your keyboard layout needs it to type a symbol such as @ or {.")
+            case .keystrokes:
+                return String(localized: "Sends which key you pressed, as a keyboard plugged into the computer would, and Windows\u{2019}s keyboard layout decides what it types. Games need this.")
+            case .unicode:
+                return String(localized: "Option always types the character your keyboard layout gives it, and never works as Alt.")
+            }
+        }
+        return switch (self, kind.isApple) {
         case (.keystrokes, true):
             String(localized: "Sends which key you pressed, as Apple\u{2019}s Screen Sharing does, and the remote Mac\u{2019}s keyboard layout decides what it types.")
         case (_, true):

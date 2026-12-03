@@ -124,7 +124,8 @@ struct SessionSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                ConnectionSettingsForm(settings: $draft, kind: session.computer.kind)
+                ConnectionSettingsForm(
+                    settings: $draft, kind: session.computer.kind, remoteProtocol: session.computer.remoteProtocol)
             }
             .formStyle(.grouped)
             .navigationTitle(session.computer.displayName)

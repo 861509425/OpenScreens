@@ -181,7 +181,7 @@ struct HostKeyCard: View {
     let onCancel: () -> Void
 
     private var server: String {
-        let usualPort = prompt.subject == .sshServer ? 22 : Computer.defaultPort
+        let usualPort = prompt.subject == .sshServer ? 22 : computer.remoteProtocol.defaultPort
         return prompt.port == usualPort
             ? prompt.host
             : String(localized: "\(prompt.host), port \(String(prompt.port))")

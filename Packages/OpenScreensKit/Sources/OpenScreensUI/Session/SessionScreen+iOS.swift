@@ -274,7 +274,8 @@ struct SessionSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                ConnectionSettingsForm(settings: $draft, kind: session.computer.kind)
+                ConnectionSettingsForm(
+                    settings: $draft, kind: session.computer.kind, remoteProtocol: session.computer.remoteProtocol)
             }
             .navigationTitle(session.computer.displayName)
             .navigationBarTitleDisplayMode(.inline)
@@ -556,8 +557,10 @@ struct SessionControls: View {
         .accessibilityLabel("Display")
 
         Menu {
-            Menu("Mode", systemImage: session.activeQuality.symbolName) {
-                QualityMenuItems(session: session)
+            if session.computer.remoteProtocol != .rdp {
+                Menu("Mode", systemImage: session.activeQuality.symbolName) {
+                    QualityMenuItems(session: session)
+                }
             }
             RemoteActionMenuItems(session: session, onCurtain: onCurtain)
             Button("Type Text…", systemImage: "text.cursor") {

@@ -86,7 +86,7 @@ struct StatisticsOverlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             if let statistics = session.statistics {
-                row("Mode", statistics.quality.title)
+                row("Mode", session.modeTitle)
                 row("Size", "\(Int(statistics.remoteSize.width)) × \(Int(statistics.remoteSize.height))")
                 if let fps = statistics.framesPerSecond {
                     row("Frames", "\(Int(fps.rounded())) fps")

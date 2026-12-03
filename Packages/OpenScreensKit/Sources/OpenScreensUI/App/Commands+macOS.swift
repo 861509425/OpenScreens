@@ -128,8 +128,10 @@ struct SessionCommands: Commands {
                     ShortcutMenuItems(session: live)
                         .environment(model)
                 }
-                Menu("Mode") {
-                    QualityMenuItems(session: live)
+                if live.computer.remoteProtocol != .rdp {
+                    Menu("Mode") {
+                        QualityMenuItems(session: live)
+                    }
                 }
                 Menu("Display") {
                     DisplayMenuItems(session: live)

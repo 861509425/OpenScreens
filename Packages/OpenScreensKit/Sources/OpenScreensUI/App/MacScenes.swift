@@ -181,8 +181,8 @@ struct SessionWindow: View {
         switch session.phase {
         case .connected:
             let size = session.remoteSize
-            guard size.width > 0 else { return session.activeQuality.title }
-            return "\(session.activeQuality.title) — \(Int(size.width)) × \(Int(size.height))"
+            guard size.width > 0 else { return session.modeTitle }
+            return "\(session.modeTitle) — \(Int(size.width)) × \(Int(size.height))"
         case .connecting, .idle: return String(localized: "Connecting…")
         case .reconnecting: return String(localized: "Reconnecting…")
         case .awaitingCredentials: return String(localized: "Waiting for sign in")

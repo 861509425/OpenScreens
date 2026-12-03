@@ -10,6 +10,15 @@ struct QualityMenuItems: View {
     let session: RemoteSession
 
     var body: some View {
+        if session.computer.remoteProtocol == .rdp {
+            Text("Remote Desktop sends the picture without losing any of its detail. There is no mode to choose.")
+        } else {
+            qualityPicker
+        }
+    }
+
+    @ViewBuilder
+    private var qualityPicker: some View {
         Picker("Mode", selection: Binding(
             get: { session.settings.quality },
             set: { quality in session.update { $0.quality = quality } })
@@ -263,10 +272,11 @@ struct ConnectionBadge: View {
 
     var body: some View {
         let quality = session.activeQuality
+        let isRemoteDesktop = session.computer.remoteProtocol == .rdp
         HStack(spacing: 5) {
-            Image(systemName: quality.symbolName)
-                .foregroundStyle(quality.color)
-            Text(quality.title)
+            Image(systemName: session.modeSymbolName)
+                .foregroundStyle(isRemoteDesktop ? .blue : quality.color)
+            Text(session.modeTitle)
             if session.engine.negotiatedContentEncryption.map({ $0 != .none }) ?? false
                 || session.computer.ssh.isEnabled {
                 Image(systemName: "lock.fill")

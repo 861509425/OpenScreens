@@ -236,7 +236,8 @@ public final class AppModel {
         let studio = library.add(Computer(
             name: "Studio", host: "studio.local", username: "me", kind: .mac, isFavorite: true))
         library.add(Computer(name: "Mini Server", host: "100.101.102.103", username: "admin", kind: .mac))
-        library.add(Computer(name: "Workstation", host: "192.168.1.40", kind: .windows))
+        library.add(Computer(
+            name: "Workstation", host: "192.168.1.40", port: 3389, kind: .windows, remoteProtocol: .rdp))
         library.add(Computer(name: "Pi", host: "raspberrypi.local", kind: .raspberryPi))
         library.markConnected(studio.id)
         return AppModel(
@@ -382,6 +383,7 @@ public final class SessionManager {
             port: target.port,
             username: target.username,
             kind: target.kind,
+            remoteProtocol: target.remoteProtocol,
             settings: settings.defaultConnection)
         if !target.kind.isApple {
             computer.settings = ConnectionSettings.defaults(for: target.kind)
