@@ -252,6 +252,11 @@ public enum SessionEvent: Sendable {
     /// not.
     case sessionEnded(reason: String)
 
+    /// The server takes keys by their place, as XT scan codes: QEMU, which
+    /// acknowledged ``Encoding/qemuExtendedKeyEvent``. Keys sent from here
+    /// on go that way; see `QEMUKeyboard`.
+    case takesScanCodes
+
     /// Standard RFB multi-screen layout received.
     case desktopLayout(ExtendedDesktopSizePayload)
 
@@ -426,6 +431,8 @@ public actor TransportSession {
     /// The driver of a protocol other than RFB that this session runs
     /// instead of its own: RDP, for one. See ``ForeignSessionDriver``.
     private let foreign: (any ForeignSessionDriver)?
+    /// Turns key events into QEMU's, once QEMU has said it takes them.
+    private var qemuKeyboard: QEMUKeyboard?
     /// What the security type that was negotiated encrypts the stream with.
     private var streamEncryption: VNCContentEncryption?
     /// Whether the connection was injected by the host instead of the default
@@ -1156,8 +1163,20 @@ public actor TransportSession {
             try await foreign.send([.key(downFlag: downFlag, key: key)])
             return
         }
+        if let message = qemuKeyMessages(for: .key(downFlag: downFlag, key: key)) {
+            try await sendClientPayload(message)
+            return
+        }
         try await sendClientPayload(
             keyEventMessage(downFlag: downFlag, keysym: key, keyCode: nil))
+    }
+
+    /// QEMU's messages for a key event, or nil when the server is not QEMU
+    /// or the key has to go as a keysym.
+    private func qemuKeyMessages(for event: ClientInputEvent) -> Data? {
+        guard var keyboard = qemuKeyboard else { return nil }
+        defer { qemuKeyboard = keyboard }
+        return keyboard.messages(for: event)
     }
 
     /// The key a Mac decrypts input events with: the one the authentication
@@ -1187,6 +1206,10 @@ public actor TransportSession {
         }
         var payload = Data()
         for event in events {
+            if let message = qemuKeyMessages(for: event) {
+                payload.append(message)
+                continue
+            }
             switch event {
             case .key(let downFlag, let key):
                 payload.append(keyEventMessage(
@@ -2702,6 +2725,14 @@ public actor TransportSession {
 
             case .desktopSize:
                 pixelData = Data()
+
+            case .qemuExtendedKeyEvent:
+                // QEMU acknowledging that keys can come by scan code.
+                pixelData = Data()
+                if qemuKeyboard == nil {
+                    qemuKeyboard = QEMUKeyboard()
+                    continuation?.yield(.takesScanCodes)
+                }
 
             case .extendedDesktopSize:
                 // ExtendedDesktopSize is not payload-free: one count byte and
@@ -4749,7 +4780,7 @@ public actor TransportSession {
                 pixelDataLength = 4 + compressedLength
             case .copyRect:
                 pixelDataLength = 4
-            case .desktopSize:
+            case .desktopSize, .qemuExtendedKeyEvent:
                 pixelDataLength = 0
             case .extendedDesktopSize:
                 guard offset + ExtendedDesktopSizePayload.headerWireSize

@@ -885,6 +885,13 @@ public final class VNCSession {
     /// other server ignores the key code and reads the keysym.
     public private(set) var serverTakesKeyCodes = false
 
+    /// Whether key events reach the server by their place, as PC scan codes:
+    /// QEMU's console, once it has said it takes them. A key sent with a key
+    /// code goes as the key in the same place on a PC keyboard, and the
+    /// virtual machine's keyboard layout decides what it types; one sent
+    /// without goes as the key that types it on a US keyboard.
+    public private(set) var serverTakesScanCodes = false
+
     /// Number of independently decoded Apple video displays in the current
     /// media generation.
     public private(set) var activeVideoDisplayCount: Int = 1
@@ -2192,6 +2199,10 @@ public final class VNCSession {
         if serverTakesKeyCodes != handshake.usesAppleKeyEvents {
             serverTakesKeyCodes = handshake.usesAppleKeyEvents
         }
+        // Each connection says again, after the handshake, if it takes them.
+        if serverTakesScanCodes {
+            serverTakesScanCodes = false
+        }
     }
 
     var liveMediaDebugSnapshot: (submitted: UInt64, outputs: UInt64) {
@@ -2318,6 +2329,10 @@ public final class VNCSession {
 
         case .desktopLayout(let layout):
             await updateRemoteDisplayRegions(layout.screens)
+
+        case .takesScanCodes:
+            logger.info("The server takes keys by scan code")
+            serverTakesScanCodes = true
 
         case .mediaStreamOffer(let offer):
             noteAppleServerProtocolObserved()

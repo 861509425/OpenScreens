@@ -156,7 +156,7 @@ public final class FramebufferRenderer: @unchecked Sendable {
                 }
 
             case .lastRect, .encryptionInfo, .serverDisplayInfo,
-                 .mediaStreamOffer, .mediaStreamAnswer:
+                 .mediaStreamOffer, .mediaStreamAnswer, .qemuExtendedKeyEvent:
                 break
 
             case .unknown(let value)

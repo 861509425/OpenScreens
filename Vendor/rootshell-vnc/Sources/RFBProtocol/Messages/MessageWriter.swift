@@ -69,6 +69,24 @@ public enum MessageWriter: Sendable {
         return data
     }
 
+    /// Serialize a QEMU Extended Key Event (message type 255, subtype 0).
+    ///
+    /// Wire layout: [255] [0] [down-flag UInt16] [keysym UInt32]
+    /// [keycode UInt32] = 12 bytes. The keycode is an XT scan code, with
+    /// 0x80 added for a key whose code is prefixed with 0xE0.
+    public static func writeQEMUExtendedKeyEvent(
+        downFlag: Bool, keysym: UInt32, keycode: UInt32
+    ) -> Data {
+        var data = Data(count: 12)
+        data[0] = 255
+        data[1] = 0
+        data[2] = 0
+        data[3] = downFlag ? 1 : 0
+        writeUInt32(keysym, into: &data, at: 4)
+        writeUInt32(keycode, into: &data, at: 8)
+        return data
+    }
+
     /// Serialize a PointerEvent message (type 5).
     ///
     /// Wire layout: [5] [button-mask] [x UInt16] [y UInt16] = 6 bytes.

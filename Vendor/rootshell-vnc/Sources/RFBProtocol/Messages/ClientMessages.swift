@@ -15,6 +15,11 @@ public enum ClientMessage: Sendable, Equatable {
     /// Message type 4: A key press or release event.
     case keyEvent(downFlag: Bool, key: UInt32)
 
+    /// QEMU message type 255, subtype 0: a key by its XT scan code, with
+    /// the keysym it types. Only for a server that acknowledged
+    /// ``Encoding/qemuExtendedKeyEvent``.
+    case qemuExtendedKeyEvent(downFlag: Bool, keysym: UInt32, keycode: UInt32)
+
     /// Message type 5: A pointer (mouse/touch) event.
     case pointerEvent(buttonMask: UInt8, x: UInt16, y: UInt16)
 
@@ -66,6 +71,7 @@ public enum ClientMessage: Sendable, Equatable {
         case .setEncodings:                return 2
         case .framebufferUpdateRequest:    return 3
         case .keyEvent:                    return 4
+        case .qemuExtendedKeyEvent:        return 255
         case .pointerEvent:                return 5
         case .clientCutText:               return 6
         case .appleAutoFramebufferUpdate:  return 9
@@ -95,6 +101,9 @@ public enum ClientMessage: Sendable, Equatable {
             )
         case .keyEvent(let down, let key):
             return MessageWriter.writeKeyEvent(downFlag: down, key: key)
+        case .qemuExtendedKeyEvent(let down, let keysym, let keycode):
+            return MessageWriter.writeQEMUExtendedKeyEvent(
+                downFlag: down, keysym: keysym, keycode: keycode)
         case .pointerEvent(let mask, let x, let y):
             return MessageWriter.writePointerEvent(buttonMask: mask, x: x, y: y)
         case .clientCutText(let text):
