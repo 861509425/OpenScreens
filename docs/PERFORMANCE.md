@@ -102,6 +102,57 @@ The Mac sends eight bits a colour in Display P3. On a display that shows no
 more than sRGB, a colour at full strength can come back up to 13 off in a
 part that should be nought, where 1.3.0 was 1 off: cyan as 13, 255, 254.
 
+## A network that loses packets
+
+High Performance comes over UDP, and Wi-Fi loses a packet now and then. A
+Mac never sends a lost packet again, and does not answer a request for a
+key frame: the only key frame of a session is its first. Read off the
+packets themselves, with the app asking for every lost packet again and
+for key frames: not one packet came again, and not one key frame.
+
+That had two costs, both measured in December 2026 with 1.5.2 and then
+1.5.3, on the same Mac mini connected to itself, with packets thrown away
+at random by the app as they arrived.
+
+**The picture stopped for good.** The picture a lost packet belonged to is
+lost, and every later picture is made from the one before it. A Mac's
+hardware decoder fails a picture made from one it does not have, and from
+then on makes nothing until a key frame, which never comes. With one packet lost nine seconds in and none
+after it, 1.5.2's picture did not move again for the rest of the run,
+while the Mac went on sending pictures. 1.5.3 makes a picture
+to stand in for the lost one, the picture before it again, so the decoder
+has what the pictures after it are made from. Only the parts that changed
+in the lost picture are off, by little: 65 dB from the right picture at
+first, 52 dB five seconds later with nothing to set it right, and the Mac
+refreshes those parts as it goes.
+
+Pictures decoded a second, of the 30 a second the Mac sent of its moving
+lock-screen wallpaper, 3440 by 1440 at about 20 Mbps:
+
+| Packets lost | 1.5.2 | 1.5.3 |
+|---|---|---|
+| None | 29.9 | 29.4 |
+| One in 500 | none after the first loss | 26.5 |
+| Five in a row, once in 500 | | 26.1 |
+| One in 500, each up to 10 ms late | | 26.5 |
+| One in 200 | | 20.9 |
+| One in 100 | none after the first loss | 16.4 |
+
+A lost picture is still lost: the screen shows the one before it for that
+long. A picture of this wallpaper is about seventy packets, so one packet
+in a hundred spoils half of them. A picture of a page of text that changes
+in one place is a few packets, and loses far fewer.
+
+**Pictures came in clumps.** 1.5.2 waited up to 300 ms for a lost packet
+to come again, held every packet behind it, and then let all of them
+through at once. In the iPhone Simulator, whose decoder makes the most of a
+missing picture instead of stopping, with one packet in 500 lost, 669 of
+the 807 pictures shown in fifteen seconds came within 8 ms of the one
+before, which the eye takes as one, and the picture once stopped for
+1.3 s. Waiting 15 ms instead, 6 came that close and the longest stop was
+56 ms. 1.5.3 waits 20 ms: as long as a packet that came out of order could
+take, and no longer.
+
 ## The first picture
 
 From starting the app with an address to open until the other screen is on
@@ -110,9 +161,15 @@ now.
 
 ## What was not measured
 
-- **A network.** Both ends are one Mac, so nothing here says what loss or a
-  slow link does, and the delay is what the two programs and the display
-  add and nothing else.
+- **A network.** Both ends are one Mac, so the delay is what the two
+  programs and the display add and nothing else. Loss was made by the app
+  throwing packets away, at random; a real Wi-Fi network was not measured,
+  nor a slow link.
+- **An iPhone or an iPad losing packets.** Their hardware decoder was taken
+  to fail a picture with a missing reference as a Mac's does. Pictures
+  stand in for lost ones the same way there.
+- **A desktop sent as four bands**, larger than 4K, which loses a picture
+  as it did before: the stand-ins are made for a desktop sent whole.
 - **Apple's Screen Sharing in High Performance.** It could not be made to
   open the Mac it runs on in that mode.
 - **Other apps.** The bench measures any app whose window shows the screen,

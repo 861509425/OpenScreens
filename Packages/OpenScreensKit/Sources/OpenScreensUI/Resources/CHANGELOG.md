@@ -3,6 +3,22 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.5.3
+
+- **High Performance keeps moving on Wi-Fi.** A Mac never sends a lost
+  packet again, and does not answer a request for a key frame. A packet
+  lost on the way made the app wait 300 ms for it and then show a dozen
+  pictures at once, so a network that loses one packet in five hundred
+  made a moving picture look like a slide show. Worse, the picture the
+  packet belonged to was gone, and a Mac's hardware decoder makes nothing
+  from a picture made from a missing one: the screen stopped and did not
+  move again. A lost picture now has the picture before it stand in for
+  it, on a Mac, an iPhone and an iPad, the pictures after it are decoded as
+  they come, and a missing packet is waited for 20 ms. With one packet in
+  five hundred dropped on purpose, the Mac app showed 26 of the Mac's 30
+  pictures a second where it showed none, and one in a hundred still left
+  16.
+
 ## 1.5.2
 
 - **Capitals typed over Remote Desktop no longer bring up Sticky Keys.**

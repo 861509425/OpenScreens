@@ -47,6 +47,12 @@ screen than Apple's own app does.
 - **The Mac's own colours.** High Performance used to show everything that
   was not grey more vivid than it is. It is now within 2 of 255 of what the
   screen itself shows.
+- **A lost packet no longer stops the picture.** A Mac never sends one
+  again, and the Mac app's hardware decoder gave up on every picture after
+  it: one packet lost on Wi-Fi and High Performance did not move again.
+  The picture before a lost one now stands in for it, in the iPhone and
+  iPad app too. With one packet in 500 lost, the Mac app shows 26 of the
+  Mac's 30 pictures a second, where it showed none.
 
 Measured on the glass: a program reads, off the display itself, which of
 the other screen's frames a session showed, and how many refreshes late. A
@@ -61,7 +67,8 @@ Mac mini (M4) with a display of 3440 by 1440 at 50 Hz, connected to itself:
 | The app, of one processor core | 48–53% | 19–22% | |
 
 [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has all of it, and what was not
-measured: there was no network between the two ends, and no iPhone.
+measured: packets were lost on purpose, not by a real Wi-Fi network, and
+there was no iPhone.
 [The bench](scripts/glass-bench/README.md) that measured it is in the
 repository and measures any app that shows a screen in a window. If you
 measure another app with it, or another Mac,
