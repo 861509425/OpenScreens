@@ -65,6 +65,58 @@ repository and measures any app that shows a screen in a window. If you
 measure another app with it, or another Mac,
 [say what you got](https://github.com/burakgon/OpenScreens/issues).
 
+## An iPhone Duo, stood up, is a laptop
+
+<p align="center">
+  <img src="docs/images/duo-laptop.png" width="760" alt="An iPhone Duo stood up half open like a laptop: a Mac's desktop fills the half standing up, and the half lying down is a MacBook's keyboard and trackpad">
+</p>
+
+Stand an iPhone Duo up half open and it is a small MacBook. The half
+standing up shows the computer, on a desktop made for it that fills it,
+and the half lying down is a Mac's keyboard and trackpad, there the moment
+the phone is stood up.
+
+- **Keys are held for as long as they are touched**, so a shortcut is one
+  too: hold ⌘ and tap C, or hold ⌘ and step through the app switcher with
+  Tab. A modifier tapped on its own waits for the next key, and tapped twice
+  stays on. With no function row, fn and the number row give Escape and F1
+  to F12.
+- **All of the lower half is the trackpad**, edge to edge, though only its
+  middle is drawn as one. One finger moves and clicks, two scroll and
+  right-click, a pinch zooms with ⌘+ and ⌘−, three tap to look a word up,
+  and three or four swipe for Mission Control, App Exposé and Spaces.
+- **Each way of holding it can keep its own answers** — how touches drive
+  the pointer, whether the desktop is sized for the screen or for any Mac
+  window, and whether the trackpad deck is out — under **Folding** in a
+  computer's settings, on a phone whose hinge says how it is held. They
+  are laid over the computer's own settings instead of changing them, so
+  unfolding cannot leave the folded choices saved behind. Nothing is
+  decided for you until you set it, or ask for the suggested answers.
+- **A fold is waited out.** Folding passes the window through a run of
+  sizes; while it does, the request for a desktop to match waits until
+  the size has stopped changing, rather than asking the Mac for each.
+- **Three-finger swipes can drive the Mac** instead of moving the picture:
+  up for Mission Control, down for App Exposé, sideways for the next or
+  previous Space. Off until it is turned on.
+- **A display on the phone's cable takes the desktop** while a computer is
+  open, at that display's size, with the pointer drawn on it. The phone
+  becomes the trackpad, as wide as it is held, with its own keyboard a tap
+  away, and a keyboard paired with the phone types there too. What has to
+  be read or answered — signing in, a computer that could not be reached
+  — stays on the phone, which is the half in your hand.
+
+<sub>The picture is drawn from the Simulator's iPhone Duo: on its two halves
+is the phone's inner screen as OpenScreens 1.4.1 shows it, stood up half open
+and connected to the demo server; the phone around it is a model. Tried by
+its contributor on an iPhone Duo, folded, half open and stood up like a
+laptop, and with a display on the end of a cable. There, going from the
+inner screen to the outer one with a display attached closed the app once,
+which has not been seen again or explained; in the Simulator's iPhone Duo,
+shut and opened again six times with its external screen attached, it went
+on running. The hinge is read from iOS 27.1, and a display is asked for
+from iOS 27; below those, folding changes nothing and the app leaves
+displays to the system.</sub>
+
 ## What it controls
 
 | Computer | What OpenScreens speaks to it |
@@ -102,6 +154,7 @@ to the same Macs. What OpenScreens adds:
   mode, OpenScreens puts 95 to 99% of the frames the other screen draws on
   the glass and Screen Sharing 84 to 94%, at the same delay:
   [how fast it is](#smoother-than-apples-own-screen-sharing).
+- **A folding iPhone made a laptop**: [above](#an-iphone-duo-stood-up-is-a-laptop).
 
 ## What it does
 
@@ -180,46 +233,9 @@ to the same Macs. What OpenScreens adds:
 
 **A folding iPhone, and a screen plugged into one**
 
-- **Stood up half open, the phone is a laptop.** With the fold across the
-  screen, the desktop is made for the half standing up and fills it, and
-  the half lying down becomes a MacBook's keyboard and trackpad, there the
-  moment the phone is stood up. The keys are held for as long as they are
-  touched, so a shortcut is one too: hold ⌘ and tap C, or hold ⌘ and step
-  through the app switcher with Tab. A modifier tapped on its own waits
-  for the next key, and tapped twice stays on. With no function row, fn
-  and the number row give Escape and F1 to F12.
-- **All of the lower half is the trackpad**, edge to edge, though only its
-  middle is drawn as one. One finger moves and clicks, two scroll and
-  right-click, a pinch zooms with ⌘+ and ⌘−, three tap to look a word up,
-  and three or four swipe for Mission Control, App Exposé and Spaces.
-- **Each way of holding it can keep its own answers** — how touches drive
-  the pointer, whether the desktop is sized for the screen or for any Mac
-  window, and whether the trackpad deck is out — under **Folding** in a
-  computer's settings, on a phone whose hinge says how it is held. They
-  are laid over the computer's own settings instead of changing them, so
-  unfolding cannot leave the folded choices saved behind. Nothing is
-  decided for you until you set it, or ask for the suggested answers.
-- **A fold is waited out.** Folding passes the window through a run of
-  sizes; while it does, the request for a desktop to match waits until
-  the size has stopped changing, rather than asking the Mac for each.
-- **Three-finger swipes can drive the Mac** instead of moving the picture:
-  up for Mission Control, down for App Exposé, sideways for the next or
-  previous Space. Off until it is turned on.
-- **A display on the phone's cable takes the desktop** while a computer is
-  open, at that display's size, with the pointer drawn on it. The phone
-  becomes the trackpad, as wide as it is held, with its own keyboard a tap
-  away, and a keyboard paired with the phone types there too. What has to
-  be read or answered — signing in, a computer that could not be reached
-  — stays on the phone, which is the half in your hand.
-
-<sub>Tried by its contributor on an iPhone Duo, folded, half open and stood
-up like a laptop, and with a display on the end of a cable. There, going
-from the inner screen to the outer one with a display attached closed the
-app once, which has not been seen again or explained; in the Simulator's
-iPhone Duo, shut and opened again six times with its external screen
-attached, it went on running. The hinge is read from iOS 27.1, and a
-display is asked for from iOS 27; below those, folding changes nothing
-and the app leaves displays to the system.</sub>
+- **Stood up half open, an iPhone Duo is a laptop**, with a MacBook's
+  keyboard and trackpad on the half lying down, and **a display on the
+  phone's cable takes the desktop**: [above](#an-iphone-duo-stood-up-is-a-laptop).
 
 **Keeping up to date**
 
@@ -241,9 +257,13 @@ and the app leaves displays to the system.</sub>
   <img src="docs/images/ios-nearby.png" width="24%" alt="Nearby computers on iPhone">
   <img src="docs/images/ios-session.png" width="24%" alt="A session on iPhone, with the controls on glass">
 </p>
+<p align="center">
+  <img src="docs/images/ios-duo-laptop.png" width="34%" alt="The inner screen of an iPhone Duo stood up half open: the desktop above the fold, a keyboard and trackpad below it">
+</p>
 
 <sub>The computers are invented and the desktops are drawn by the demo server
-that comes with the project, so nobody's real screen is on show.</sub>
+that comes with the project, so nobody's real screen is on show. The last
+is the inner screen of the Simulator's iPhone Duo, stood up half open.</sub>
 
 <p align="center">
   <img src="docs/images/mac-update-notice.png" width="49%" alt="A new version of the Mac app, announced above the library">
