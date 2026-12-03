@@ -966,6 +966,84 @@ struct SessionEndToEndTests {
         #expect(await server.waitForEvents { $0.contains(.disconnected) })
         #expect(model.sessions.sessions.isEmpty)
     }
+
+    // MARK: Out of sight
+
+    /// Whether the session shows what the server shows now, at a few places.
+    private func showsTheServersPicture(_ session: RemoteSession, _ server: RFBTestServer) -> Bool {
+        guard let image = session.screenshot(), let pixels = Pixels(image) else { return false }
+        return [(10, 10), (160, 100), (300, 190)].allSatisfy { x, y in
+            let colour = server.color(atX: x, y: y)
+            return pixels.isClose(
+                to: (Int(colour.red), Int(colour.green), Int(colour.blue)), atX: x, y: y)
+        }
+    }
+
+    /// The app declares the background mode for audio, which Picture in
+    /// Picture needs and which keeps an app running for as long as it plays.
+    /// Put away without the window, a session plays nothing and shows
+    /// nothing, as when the app was simply suspended, and goes on where it
+    /// is once the app is back, with what changed meanwhile.
+    @Test func aSessionPutAwayWithoutItsWindowStopsUntilTheAppIsBack() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        let presenter = session.engine.framebufferPresenter
+        session.start()
+        #expect(await waitUntil { session.phase == .connected && presenter.hasContents })
+
+        session.appMovedToBackground(true)
+        #expect(session.engine.suspendsRemoteAudio)
+        #expect(session.engine.suspendsDisplayPresentation)
+        let shown = presenter.presentedFrameCount
+        server.setImage(try #require(DemoDesktop.image(width: 320, height: 200, style: .sunrise)))
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(presenter.presentedFrameCount == shown, "Nothing is shown in the background")
+
+        session.appMovedToBackground(false)
+        #expect(!session.engine.suspendsRemoteAudio)
+        #expect(!session.engine.suspendsDisplayPresentation)
+        // The remote screen is still by now, and still what changed is shown.
+        #expect(await waitUntil { showsTheServersPicture(session, server) })
+        #expect(session.phase == .connected)
+    }
+
+    @Test func aSessionWithItsWindowUpGoesOnInTheBackground() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        let presenter = session.engine.framebufferPresenter
+        session.start()
+        #expect(await waitUntil { session.phase == .connected && presenter.hasContents })
+
+        session.pictureInPictureChanged(isUp: true)
+        session.appMovedToBackground(true)
+        #expect(!session.engine.suspendsRemoteAudio)
+        #expect(!session.engine.suspendsDisplayPresentation)
+        server.setImage(try #require(DemoDesktop.image(width: 320, height: 200, style: .sunrise)))
+        #expect(await waitUntil { showsTheServersPicture(session, server) })
+    }
+
+    @Test func closingTheWindowInTheBackgroundStopsTheSessionAsLeavingWithoutItWould() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        session.pictureInPictureChanged(isUp: true)
+        session.appMovedToBackground(true)
+
+        session.pictureInPictureChanged(isUp: false)
+
+        #expect(session.engine.suspendsRemoteAudio)
+        #expect(session.engine.suspendsDisplayPresentation)
+    }
 }
 
 /// Read access to an image's pixels, for assertions.

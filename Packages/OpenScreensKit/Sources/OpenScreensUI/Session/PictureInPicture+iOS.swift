@@ -57,6 +57,13 @@ final class PictureInPicture: NSObject {
     @ObservationIgnored private var given: [CVPixelBuffer] = []
     /// Whether the session is on screen and connected.
     @ObservationIgnored private var isPrepared = false
+    /// Whether the app is in the background, from when it went until it
+    /// comes back to the front.
+    @ObservationIgnored private var isAppInBackground = UIApplication.shared.applicationState == .background
+    /// Whether the window has the audio session active, which keeps the app
+    /// running behind it.
+    @ObservationIgnored private var holdsAudioSession = false
+    @ObservationIgnored private var lifecycleTasks: [Task<Void, Never>] = []
     /// When the session came on screen, on the host's clock: where the
     /// window's time range starts.
     @ObservationIgnored nonisolated(unsafe) private var liveSince = CMTime.invalid
@@ -79,6 +86,31 @@ final class PictureInPicture: NSObject {
         // A live screen has nothing to skip through.
         controller.requiresLinearPlayback = true
         self.controller = controller
+        observeApplicationLifecycle()
+    }
+
+    isolated deinit {
+        lifecycleTasks.forEach { $0.cancel() }
+    }
+
+    private func observeApplicationLifecycle() {
+        let center = NotificationCenter.default
+        lifecycleTasks = [
+            Task { [weak self] in
+                for await _ in center.notifications(named: UIApplication.didEnterBackgroundNotification) {
+                    guard !Task.isCancelled, let self else { return }
+                    isAppInBackground = true
+                    followFrames()
+                }
+            },
+            Task { [weak self] in
+                for await _ in center.notifications(named: UIApplication.willEnterForegroundNotification) {
+                    guard !Task.isCancelled, let self else { return }
+                    isAppInBackground = false
+                    followFrames()
+                }
+            },
+        ]
     }
 
     /// For when the session is on screen and connected.
@@ -139,27 +171,43 @@ final class PictureInPicture: NSObject {
         }
     }
 
+    /// Closed, or never came up. In the background, the session stops with
+    /// it, as it would have had the app been put away without it.
+    private func windowWentAway() {
+        isActive = false
+        session?.pictureInPictureChanged(isUp: false)
+        followFrames()
+    }
+
     // MARK: Frames
 
     /// How far apart the window is given pictures, in seconds: at the rate
     /// the settings ask for while it is up, a second apart while it may come
-    /// up by itself, and nil, none at all, otherwise.
+    /// up by itself, which it does only on the way out of the app, and nil,
+    /// none at all, otherwise.
     private var pictureInterval: TimeInterval? {
         guard isPrepared else { return nil }
         if isActive {
             return frameRate.framesPerSecond.map { 1 / TimeInterval($0) } ?? 0
         }
-        return startsAutomatically ? Self.standbyInterval : nil
+        return startsAutomatically && !isAppInBackground ? Self.standbyInterval : nil
     }
 
-    /// Gives the window pictures at the interval wanted now, or none.
+    /// Gives the window pictures at the interval wanted now, or none, and
+    /// keeps the app running behind the window only while it is up.
     private func followFrames() {
         let interval = pictureInterval
-        if interval != nil, feed?.interval == nil {
+        if interval != nil, !holdsAudioSession {
             // The app goes on running behind the window only while it is
             // playing; mixing leaves whatever else is playing alone.
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try? AVAudioSession.sharedInstance().setActive(true)
+            let audio = AVAudioSession.sharedInstance()
+            try? audio.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            holdsAudioSession = (try? audio.setActive(true)) != nil
+        } else if interval == nil, isAppInBackground, holdsAudioSession {
+            // Put away without the window: nothing should keep the app
+            // running, as nothing did before the window could.
+            holdsAudioSession = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         }
         feed?.interval = interval
     }
@@ -210,6 +258,7 @@ extension PictureInPicture: AVPictureInPictureControllerDelegate {
         // Started from the button, or by the system on the way out.
         MainActor.assumeIsolated {
             isActive = true
+            session?.pictureInPictureChanged(isUp: true)
             followFrames()
         }
     }
@@ -218,8 +267,7 @@ extension PictureInPicture: AVPictureInPictureControllerDelegate {
         _ controller: AVPictureInPictureController
     ) {
         MainActor.assumeIsolated {
-            isActive = false
-            followFrames()
+            windowWentAway()
         }
     }
 
@@ -228,8 +276,7 @@ extension PictureInPicture: AVPictureInPictureControllerDelegate {
         failedToStartPictureInPictureWithError error: any Error
     ) {
         MainActor.assumeIsolated {
-            isActive = false
-            followFrames()
+            windowWentAway()
         }
     }
 

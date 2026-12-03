@@ -6,6 +6,9 @@ import QuartzCore
 import RFBProtocol
 import RFBTransport
 import rootshellVNC
+#if os(iOS)
+import UIKit
+#endif
 
 /// One connection to a remote computer.
 ///
@@ -231,6 +234,9 @@ public final class RemoteSession: Identifiable {
         self.clipboard = VNCClipboardSynchronizer(session: engine)
         self.viewport.scaling = computer.settings.scaling
         observeEngine()
+        #if os(iOS)
+        observeApplicationLifecycle()
+        #endif
     }
 
     isolated deinit {
@@ -238,6 +244,9 @@ public final class RemoteSession: Identifiable {
         observationTask?.cancel()
         statisticsTask?.cancel()
         desktopSizeCheck?.cancel()
+        #if os(iOS)
+        lifecycleTasks.forEach { $0.cancel() }
+        #endif
     }
 
     // MARK: - State
@@ -401,6 +410,77 @@ public final class RemoteSession: Identifiable {
         guard let lastFold else { return false }
         return CACurrentMediaTime() - lastFold < displaySizeSettler.deadline
     }
+
+    // MARK: - Out of sight
+
+    /// Whether the app is in the background, on iPhone and iPad.
+    private(set) var isAppInBackground = false
+    /// Whether the session's picture is in a Picture in Picture window, or
+    /// on its way there.
+    private(set) var isInPictureInPicture = false
+
+    /// Whether the session is paused while the app is out of sight: it is,
+    /// unless its picture is in a Picture in Picture window.
+    ///
+    /// The app declares the background mode for audio, which Picture in
+    /// Picture needs, and an app with that mode runs on in the background
+    /// for as long as it plays. A session paused here plays nothing, lets go
+    /// of the audio session and shows nothing, so the app is suspended as it
+    /// was before the mode was declared. The connection is left as it is:
+    /// coming back, the engine finds it again or connects again, as it
+    /// always has.
+    var isPausedOutOfSight: Bool {
+        isAppInBackground && !isInPictureInPicture
+    }
+
+    /// The app went into the background, or came back from it.
+    func appMovedToBackground(_ inBackground: Bool) {
+        guard isAppInBackground != inBackground else { return }
+        isAppInBackground = inBackground
+        followSight()
+    }
+
+    /// The session's Picture in Picture window came up, or went away.
+    func pictureInPictureChanged(isUp: Bool) {
+        guard isInPictureInPicture != isUp else { return }
+        isInPictureInPicture = isUp
+        followSight()
+    }
+
+    private func followSight() {
+        let paused = isPausedOutOfSight
+        engine.suspendsRemoteAudio = paused
+        if paused {
+            engine.suspendsDisplayPresentation = true
+        } else if engine.suspendsDisplayPresentation {
+            // With what came meanwhile, which a still screen sends no more of.
+            engine.reconcileDisplayPresentation()
+        }
+    }
+
+    #if os(iOS)
+    @ObservationIgnored private var lifecycleTasks: [Task<Void, Never>] = []
+
+    /// Follows the app into the background and out of it.
+    private func observeApplicationLifecycle() {
+        appMovedToBackground(UIApplication.shared.applicationState == .background)
+        let center = NotificationCenter.default
+        lifecycleTasks = [
+            Task { [weak self] in
+                for await _ in center.notifications(named: UIApplication.didEnterBackgroundNotification) {
+                    guard !Task.isCancelled, let self else { return }
+                    appMovedToBackground(true)
+                }
+            },
+            Task { [weak self] in
+                for await _ in center.notifications(named: UIApplication.willEnterForegroundNotification) {
+                    guard !Task.isCancelled, let self else { return }
+                    appMovedToBackground(false)
+                }
+            },
+        ]
+    }
+    #endif
 
     // MARK: - Connecting
 
