@@ -3,6 +3,32 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.5.1
+
+- **The console of a virtual machine takes keys by their place.** QEMU's
+  own VNC server, which Proxmox, libvirt and virt-manager show as a virtual
+  machine's console, now gets each key of a hardware keyboard as a keyboard
+  plugged into the machine would send it, and the machine's keyboard layout
+  decides what it types. Text typed from the on-screen keyboard keeps its
+  symbols: `!` used to arrive as `1`, `@` as `2` and `:` as `;`.
+- **Typing into Windows through TightVNC and UltraVNC comes out as typed.**
+  Text typed in one go, from the on-screen keyboard's suggestions or Type
+  Text, came out with capitals made small and the key after `;` or `.`
+  missing, and letters such as `ş` or `ü` took one another's place.
+  UltraVNC never got `é`, `ü` or `ß` at all. They now arrive as typed, a
+  little more slowly.
+- **Copied text with accents survives a VNC server without the clipboard
+  extension**, such as TightVNC: `é` used to arrive as `Ã©`. Windows' curly
+  quotes, dashes and euro sign come back from TightVNC as themselves, and
+  what such a clipboard has no room for becomes `?`.
+- **The saved password, typed into a sign-in screen from the session's
+  controls,** first selects what the field holds with Control-A on a
+  computer that is not a Mac. It pressed the Windows key and A, which opens
+  Quick Settings on Windows 11.
+- TurboVNC joins TigerVNC, x11vnc and wayvnc in the lab every session is
+  tested against, and TightVNC, UltraVNC and QEMU's console were tried
+  against Windows 11.
+
 ## 1.5.0
 
 - **Windows, over Remote Desktop.** OpenScreens now speaks Remote Desktop,
