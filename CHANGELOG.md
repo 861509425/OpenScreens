@@ -5,6 +5,20 @@ Notable changes to OpenScreens. Versions follow
 
 ## 1.4.1
 
+- **An iPhone Duo stood up like a laptop is one.** The half lying down is
+  a MacBook's keyboard and trackpad, each key held for as long as it is
+  touched, so ⌘ under one finger and C under another is ⌘C, and the
+  desktop is made for the half standing up. A Duo half open used to get
+  the trackpad deck held on its side, like a book, and not stood up.
+- **A display plugged into an iPhone or iPad takes the desktop** on
+  iOS 27, at the display's size, and the phone becomes its trackpad and
+  keyboard.
+- **A folding phone can keep its own answers for each way it is held**:
+  touch or trackpad, the size of the desktop, and the trackpad deck,
+  under Folding in a computer's settings.
+- **Three fingers can do on a Mac what they do on its trackpad**: Mission
+  Control, App Exposé and Spaces, when Three-Finger Swipes is set to Mac
+  Gestures.
 - **A mouse wheel scrolls a Mac as far as it would at home.** However fast
   a wheel was turned, a Mac moved a point for each of its clicks, and no
   more than eight for one turn. It is now sent the wheel's own lines and
