@@ -10,6 +10,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         openssl ca-certificates procps \
     && rm -rf /var/lib/apt/lists/*
 
+# TurboVNC, from its own packages, for this machine's architecture.
+ARG TURBOVNC=3.3.2
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && curl -fsSL -o /tmp/turbovnc.deb \
+        "https://github.com/TurboVNC/turbovnc/releases/download/${TURBOVNC}/turbovnc_${TURBOVNC}_$(dpkg --print-architecture).deb" \
+    && apt-get install -y --no-install-recommends /tmp/turbovnc.deb \
+    && rm -rf /tmp/turbovnc.deb /var/lib/apt/lists/*
+
 # Someone to sign in as, for the servers that ask for a user name.
 RUN useradd --create-home --shell /bin/bash demo \
     && echo 'demo:demo-secret' | chpasswd

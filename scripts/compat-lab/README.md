@@ -30,6 +30,8 @@ servers only.
 | 5912 | x11vnc | TLS with a self-signed certificate, VNC password |
 | 5921 | wayvnc 0.9.1 | none |
 | 5922 | wayvnc | as Raspberry Pi OS sets it up: TLS or RSA-AES, user name and password |
+| 5931 | TurboVNC 3.3 | VNC password |
+| 5932 | TurboVNC | TLS with a self-signed certificate, VNC password |
 
 The password is `secret12`. The user is `demo` with `demo-secret`. Every
 server listens on 127.0.0.1 only.

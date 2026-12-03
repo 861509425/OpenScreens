@@ -14,6 +14,8 @@
 #   5921  wayvnc     no sign-in
 #   5922  wayvnc     as Raspberry Pi OS sets it up: TLS or RSA-AES, user name
 #                    and password
+#   5931  TurboVNC   VNC password
+#   5932  TurboVNC   TLS with a self-signed certificate, VNC password
 #
 # The password is "secret12"; the user is "demo" with "demo-secret".
 set -u
@@ -122,6 +124,19 @@ rsa_private_key_file=$LAB/rsa-key.pem
 CONF
 wayland open 5921 "$LAB/wayvnc-open.conf"
 wayland pi 5922 "$LAB/wayvnc-pi.conf"
+
+# TurboVNC has an Xvnc of its own.
+turbo() {
+    local number=$1; shift
+    /opt/TurboVNC/bin/Xvnc ":$number" -rfbport "$((5900 + number))" -geometry 1280x800 \
+        -depth 24 -alwaysshared -desktop "TurboVNC $number" -fp /usr/share/fonts/X11/misc/ \
+        "$@" > "$LAB/turbo-$number.log" 2>&1 &
+    desktop ":$number"
+}
+
+turbo 31 -securitytypes VNC -rfbauth "$LAB/passwd"
+turbo 32 -securitytypes X509Vnc -rfbauth "$LAB/passwd" \
+    -x509cert "$LAB/tls-cert.pem" -x509key "$LAB/tls-key.pem"
 
 echo "compat-lab: servers started"
 exec sleep infinity

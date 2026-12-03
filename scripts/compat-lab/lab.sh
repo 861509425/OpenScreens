@@ -11,7 +11,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 name=openscreens-compat-lab
-ports=(5901 5902 5903 5904 5905 5906 5907 5908 5911 5912 5921 5922)
+ports=(5901 5902 5903 5904 5905 5906 5907 5908 5911 5912 5921 5922 5931 5932)
 
 up() {
     docker build --quiet --tag "$name" "$here" >/dev/null

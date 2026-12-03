@@ -98,6 +98,10 @@ nonisolated enum CompatibilityLab {
         Server(name: "wayvnc, no sign-in", port: 5921, desktop: .wayland("open")),
         Server(name: "wayvnc, as Raspberry Pi OS sets it up", port: 5922, desktop: .wayland("pi"),
                username: user, password: userPassword, presentsKey: true, encryption: "AES-256"),
+        Server(name: "TurboVNC, VNC password", port: 5931, desktop: .x11(31),
+               password: password),
+        Server(name: "TurboVNC, TLS and a VNC password", port: 5932, desktop: .x11(32),
+               password: password, selfSigned: true, encryption: "TLS"),
     ]
 
     /// The servers that have to be vouched for before a session opens.
