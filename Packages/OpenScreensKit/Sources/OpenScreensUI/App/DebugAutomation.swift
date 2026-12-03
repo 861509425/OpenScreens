@@ -295,6 +295,7 @@ enum DebugAutomation {
     /// Runs a key script: steps separated by `|`.
     ///
     ///     t=text            type text
+    ///     w=0.5             wait this many seconds
     ///     tap=cmd+shift+c   press and release a key with modifiers
     ///     s=cmd+c           send a shortcut the way the toolbar does
     ///     k=ff51,123,p      raw key event: keysym (hex), key code or `-`,
@@ -320,6 +321,10 @@ enum DebugAutomation {
             switch verb {
             case "t":
                 session.type(argument)
+            case "w":
+                if let seconds = Double(argument) {
+                    try? await Task.sleep(for: .seconds(seconds))
+                }
             case "tap":
                 if let (modifiers, key) = parseCombination(argument) {
                     session.tap(key, modifiers: modifiers)
