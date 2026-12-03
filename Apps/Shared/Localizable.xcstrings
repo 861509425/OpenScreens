@@ -909,6 +909,16 @@
         }
       }
     },
+    "Choose a computer on your %@ to show it here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的%@上选择一台电脑，即可在这里显示。"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1165,6 +1175,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在连接…"
+          }
+        }
+      }
+    },
+    "Connecting… Follow along on your %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接…请在你的%@上查看进度。"
           }
         }
       }
@@ -2190,6 +2210,27 @@
         }
       }
     },
+    "Folded" : {
+      "comment" : "A folding phone, closed.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合上"
+          }
+        }
+      }
+    },
+    "Folding" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠"
+          }
+        }
+      }
+    },
     "Force Quit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2266,6 +2307,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全屏幕"
+          }
+        }
+      }
+    },
+    "Function (key)" : {
+      "comment" : "The fn key of a keyboard, as VoiceOver names it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Function"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "功能键"
           }
         }
       }
@@ -2376,6 +2435,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "群组"
+          }
+        }
+      }
+    },
+    "Half Open" : {
+      "comment" : "A folding phone, opened part of the way.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半开"
           }
         }
       }
@@ -2904,6 +2974,16 @@
         }
       }
     },
+    "Leave as Set" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持原设置"
+          }
+        }
+      }
+    },
     "Left Arrow" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3024,6 +3104,16 @@
         }
       }
     },
+    "Look Up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查询"
+          }
+        }
+      }
+    },
     "Looking for Computers" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3070,6 +3160,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低延迟视频，支持声音和HDR，桌面大小会随屏幕调整。需要搭载Apple芯片的Mac和快速的网络连接。"
+          }
+        }
+      }
+    },
+    "Mac Gestures" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac手势"
           }
         }
       }
@@ -3244,12 +3344,32 @@
         }
       }
     },
+    "Move the Picture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动画面"
+          }
+        }
+      }
+    },
     "Move to Group" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "移到群组"
+          }
+        }
+      }
+    },
+    "Move with one finger, scroll with two.\nSwipe with three for Mission Control and Spaces." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单指移动，双指滚动。\n三指轻扫可打开调度中心或切换空间。"
           }
         }
       }
@@ -3634,6 +3754,16 @@
         }
       }
     },
+    "On the External Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在外接显示器上"
+          }
+        }
+      }
+    },
     "On the Mac you want to control, turn on Screen Sharing in System Settings › General › Sharing." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3676,6 +3806,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开"
+          }
+        }
+      }
+    },
+    "Open (posture)" : {
+      "comment" : "A folding phone, opened flat.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开"
           }
         }
       }
@@ -3996,6 +4144,16 @@
         }
       }
     },
+    "Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
+    },
     "Page Down" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4262,6 +4420,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "紫色"
+          }
+        }
+      }
+    },
+    "Put Away" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
           }
         }
       }
@@ -6814,6 +6982,16 @@
         }
       }
     },
+    "Three-Finger Swipes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三指轻扫"
+          }
+        }
+      }
+    },
     "Toggle Dock" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7272,6 +7450,16 @@
         }
       }
     },
+    "Use the Suggested Answers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用建议设置"
+          }
+        }
+      }
+    },
     "Use ⌘ as Control" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7478,6 +7666,16 @@
         }
       }
     },
+    "What changes when the phone is held this way; anything left as set stays as it is above. The suggested answers are Touch and a desktop that fits the screen folded, the deck out half open, and Trackpad with more space open." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机以这种方式握持时要更改的设置；设为“保持原设置”的项目沿用上方的设置。建议设置为：合上时使用触摸和适合屏幕的桌面，半开时显示触控板面板，展开时使用触控板和更多空间。"
+          }
+        }
+      }
+    },
     "What's New" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7514,6 +7712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "准备就绪后，OpenScreens会关闭并重新打开。"
+          }
+        }
+      }
+    },
+    "When the Phone Is" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机状态"
           }
         }
       }

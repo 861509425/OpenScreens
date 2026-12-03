@@ -21,9 +21,9 @@ public enum DevicePosture: String, Codable, CaseIterable, Identifiable, Equatabl
 
     public var title: String {
         switch self {
-        case .folded: "Folded"
-        case .halfOpen: "Half Open"
-        case .open: "Open"
+        case .folded: String(localized: "Folded", comment: "A folding phone, closed.")
+        case .halfOpen: String(localized: "Half Open", comment: "A folding phone, opened part of the way.")
+        case .open: String(localized: "Open (posture)", defaultValue: "Open", comment: "A folding phone, opened flat.")
         }
     }
 

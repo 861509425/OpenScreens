@@ -131,13 +131,13 @@ struct ExternalDisplayRoot: View {
                     status(
                         symbol: "desktopcomputer",
                         title: session.computer.displayName,
-                        detail: "Connecting… Follow along on your \(device).")
+                        detail: String(localized: "Connecting… Follow along on your \(device)."))
                 }
             } else {
                 status(
                     symbol: "macbook.and.iphone",
                     title: "OpenScreens",
-                    detail: "Choose a computer on your \(device) to show it here.")
+                    detail: String(localized: "Choose a computer on your \(device) to show it here."))
             }
         }
         .preferredColorScheme(.dark)

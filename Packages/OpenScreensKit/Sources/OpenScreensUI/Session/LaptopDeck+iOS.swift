@@ -192,8 +192,8 @@ private struct LaptopKeyboard: View {
              input.isOn(modifier) && input.modifiersAreLocked
                 && session.latchedModifiers.contains(modifier.modifier),
              modifier.modifier.title(of: modifier.modifier, on: session.computer.kind))
-        case .fn: (input.fnIsOn, false, "Function")
-        case .capsLock: (input.capsLockIsOn, false, "Caps Lock")
+        case .fn: (input.fnIsOn, false, String(localized: "Function (key)", defaultValue: "Function", comment: "The fn key of a keyboard, as VoiceOver names it."))
+        case .capsLock: (input.capsLockIsOn, false, String(localized: "Caps Lock"))
         default: (false, false, title(of: key))
         }
         return LaptopKeyCap(key: key, isPressed: isPressed, isLit: lit.isLit, isLocked: lit.isLocked)
@@ -492,8 +492,8 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
         isMultipleTouchEnabled = true
         backgroundColor = .clear
         isAccessibilityElement = true
-        accessibilityLabel = "Trackpad"
-        accessibilityHint = "Drag to move the pointer. Tap to click. Use two fingers to scroll."
+        accessibilityLabel = String(localized: "Trackpad")
+        accessibilityHint = String(localized: "Drag to move the pointer. Tap to click. Use two fingers to scroll.")
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         addGestureRecognizer(tap)
@@ -696,6 +696,6 @@ final class LaptopTrackpadView: UIView, UIGestureRecognizerDelegate {
     /// What a three-finger tap does on a Mac: looks up the word under the
     /// pointer.
     private static let lookUp = RemoteShortcut(
-        name: "Look Up", modifiers: [.control, .command], key: .character("d"))
+        name: String(localized: "Look Up"), modifiers: [.control, .command], key: .character("d"))
 }
 #endif

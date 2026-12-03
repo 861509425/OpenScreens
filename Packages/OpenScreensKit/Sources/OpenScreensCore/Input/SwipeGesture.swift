@@ -45,8 +45,8 @@ public enum ThreeFingerSwipeAction: String, Codable, CaseIterable, Identifiable,
 
     public var title: String {
         switch self {
-        case .panPicture: "Move the Picture"
-        case .macGestures: "Mac Gestures"
+        case .panPicture: String(localized: "Move the Picture")
+        case .macGestures: String(localized: "Mac Gestures")
         }
     }
 
