@@ -56,6 +56,20 @@ public final class VideoBandLayerRenderer {
     /// without adding a second compositor or touching individual HEVC bands.
     var onFrameCommitted: ((CVPixelBuffer, UInt64) -> Void)?
 
+    /// The picture now shown, itself and not a copy: the decoder's own
+    /// picture, or the one the bands were stitched into. For a host that
+    /// shows the picture somewhere else as well, such as a sample-buffer
+    /// layer of its own. Nil until a stream has shown a picture.
+    public var presentedPicture: CVPixelBuffer? { displayedBuffer }
+
+    /// Called on the main actor with each picture as it is shown.
+    ///
+    /// The picture is the one given to the layer, not a copy, and it is not
+    /// brightened. A decoder or stitching surface that is held is not
+    /// written again until it is let go; the next pictures are made in
+    /// others.
+    public var onPicturePresented: ((CVPixelBuffer) -> Void)?
+
     var renderedBandCount: Int { bandBuffers.count }
 
     var renderedBandDimensions: [(width: Int, height: Int)] {
@@ -357,6 +371,7 @@ public final class VideoBandLayerRenderer {
             videoRenderer.enqueue(sampleBuffer)
         }
         onFrameCommitted?(frame, streamGenerationCount)
+        onPicturePresented?(frame)
     }
 
     /// Wrap an already-decoded image buffer without copying its pixels. The

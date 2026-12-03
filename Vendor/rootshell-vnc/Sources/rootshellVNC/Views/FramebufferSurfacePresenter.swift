@@ -27,6 +27,20 @@ public final class FramebufferSurfacePresenter {
     /// none.
     public private(set) var presentedPixelSize: CGSize?
 
+    /// The surface now shown, itself and not a copy: for a host that shows
+    /// the picture somewhere else as well, such as a sample-buffer layer of
+    /// its own. Nil when nothing is shown, and when what is shown is an
+    /// image, for a framebuffer no surface could be made from.
+    public var presentedPicture: CVPixelBuffer? { displayed }
+
+    /// Called on the main actor with each surface as it is shown.
+    ///
+    /// The surface is the one on the layer, not a copy, and is written again
+    /// once nothing holds it: one that is held stays as it is, and the
+    /// session fills another. An image shown for a framebuffer no surface
+    /// could be made from is not passed on.
+    public var onPicturePresented: ((CVPixelBuffer) -> Void)?
+
     // The system reads a surface for a short while after the next one has
     // replaced it. Holding the last two keeps either from being reused
     // early.
@@ -92,6 +106,7 @@ public final class FramebufferSurfacePresenter {
             width: CVPixelBufferGetWidth(buffer),
             height: CVPixelBufferGetHeight(buffer))
         presentedFrameCount &+= 1
+        onPicturePresented?(buffer)
     }
 
     /// For a framebuffer no surface could be made from.
