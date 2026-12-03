@@ -1533,13 +1533,17 @@ public final class RemoteSession: Identifiable {
             _ = keyboard.releaseAll()
             return false
         }
+        // QEMU's console is a keyboard plugged into the virtual machine: it
+        // takes keys and not characters, so every key goes by its place and
+        // the machine's own keyboard layout decides what it types.
+        let takesScanCodes = engine.serverTakesScanCodes
         let configuration = HardwareKeyboard.Configuration(
             remoteIsMac: remoteIsMac,
             // Remote Desktop takes keys by their place as readily as a Mac,
             // and wants the place of every key a shortcut is made with.
-            takesKeyCodes: engine.serverTakesKeyCodes || computer.remoteProtocol == .rdp,
+            takesKeyCodes: engine.serverTakesKeyCodes || computer.remoteProtocol == .rdp || takesScanCodes,
             attachesKeyCodes: computer.remoteProtocol == .rdp,
-            mode: settings.keyboardInput,
+            mode: takesScanCodes ? .keystrokes : settings.keyboardInput,
             convention: modifierConvention)
         if keyboard.configuration != configuration {
             emit(keyboard.releaseAll())
