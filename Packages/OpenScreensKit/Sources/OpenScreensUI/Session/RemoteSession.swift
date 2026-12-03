@@ -1629,7 +1629,13 @@ public final class RemoteSession: Identifiable {
     public func type(_ text: String) {
         guard canSendInput else { return }
         let text = text.replacingOccurrences(of: "\r\n", with: "\n")
+        var previous: UInt32?
         for keysym in Keysym.keysyms(for: text) {
+            // Some servers mistype keys that arrive all at once.
+            if let previous {
+                engine.pauseBetweenTypedKeys(after: previous, before: keysym)
+            }
+            previous = keysym
             if latchedModifiers.isEmpty {
                 emit([
                     KeyTransition(keysym: keysym, isDown: true),
