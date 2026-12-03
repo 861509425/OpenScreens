@@ -6394,6 +6394,26 @@
         }
       }
     },
+    "The saved SSH password could not be read from the keychain. %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从钥匙串读取已保存的SSH密码。%@"
+          }
+        }
+      }
+    },
+    "The saved password could not be read from the keychain. %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从钥匙串读取已保存的密码。%@"
+          }
+        }
+      }
+    },
     "The server and OpenScreens have no SSH algorithms in common. The server may only offer RSA host keys or legacy ciphers." : {
       "localizations" : {
         "zh-Hans" : {

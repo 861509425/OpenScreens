@@ -347,7 +347,7 @@ public final class RemoteSession: Identifiable {
             saved = isSaved ? try credentials.readPassword(for: computer.id) : nil
         } catch {
             credentialPrompt = CredentialPrompt(
-                message: "The saved password could not be read from the keychain. \(error.localizedDescription)",
+                message: String(localized: "The saved password could not be read from the keychain. \(error.localizedDescription)"),
                 username: username, asksForUsername: computer.kind.isApple)
             return
         }
@@ -530,7 +530,7 @@ public final class RemoteSession: Identifiable {
             } catch {
                 return .needsSignIn(
                     username: username,
-                    message: "The saved SSH password could not be read from the keychain. \(error.localizedDescription)")
+                    message: String(localized: "The saved SSH password could not be read from the keychain. \(error.localizedDescription)"))
             }
             guard let password, !username.isEmpty else {
                 return .needsSignIn(username: username)
