@@ -892,6 +892,47 @@ public final class VNCSession {
     /// without goes as the key that types it on a US keyboard.
     public private(set) var serverTakesScanCodes = false
 
+    /// The pause between keys typed in one go, on a server that mistypes
+    /// keys sent faster than it applies them. TightVNC and UltraVNC, on
+    /// Windows, inject each key as it arrives and read the keyboard's state
+    /// back before Windows has caught up, so a burst of keys comes out with
+    /// capitals small and keys missing after ";" or ".". Measured against
+    /// both, 7 ms between keys was enough and 5 ms was not; this leaves
+    /// room for a network that bunches packets together.
+    nonisolated static let typedKeyPause: UInt64 = 15_000_000
+
+    /// The pause next to a character outside ASCII. Windows servers type one
+    /// that is not on the keyboard layout as a Unicode packet, and packets
+    /// that reach the application close together take one another's
+    /// character. TightVNC, busy sending the screen as well, turned "ŞĞÜÖ"
+    /// into "ÖÖÖÖ" with 15 ms between them and still swapped a letter now
+    /// and then with 40 ms.
+    nonisolated static let typedCharacterPause: UInt64 = 80_000_000
+
+    /// The pause between the keys of a password typed into a Mac's login
+    /// window, which takes keys in order.
+    nonisolated static let passwordKeyPause: UInt64 = 5_000_000
+
+    /// Whether keys typed in one go need ``typedKeyPause`` between them:
+    /// everywhere but on a Mac, which applies a burst of keys in order, and
+    /// over another protocol, which paces keys itself.
+    private var pausesBetweenTypedKeys: Bool {
+        !serverUsesAppleModifierConvention && configuration.foreignSession == nil
+    }
+
+    /// Lets the server catch up between two characters typed in one go,
+    /// where it needs that. Keys typed by hand are far enough apart already.
+    public func pauseBetweenTypedKeys(after previous: UInt32, before next: UInt32) {
+        guard connectionState.isConnected, transportSession != nil,
+              pausesBetweenTypedKeys else { return }
+        enqueueInput(.pause(nanoseconds: Self.typedKeyPause(after: previous, before: next)))
+    }
+
+    nonisolated static func typedKeyPause(after previous: UInt32, before next: UInt32) -> UInt64 {
+        func isASCIIOrKey(_ keysym: UInt32) -> Bool { keysym < 0x80 || (0xFF00...0xFFFF).contains(keysym) }
+        return isASCIIOrKey(previous) && isASCIIOrKey(next) ? typedKeyPause : typedCharacterPause
+    }
+
     /// Number of independently decoded Apple video displays in the current
     /// media generation.
     public private(set) var activeVideoDisplayCount: Int = 1
@@ -1683,8 +1724,14 @@ public final class VNCSession {
 
         let focusX = UInt16(clamping: framebufferWidth / 2)
         let focusY = UInt16(clamping: framebufferHeight / 2)
-        let events = Self.loginPasswordFocusInputEvents(x: focusX, y: focusY)
-            + Self.loginPasswordInputEvents(password: password)
+        // Select All is Command-A on a Mac and Control-A everywhere else;
+        // the Windows key and A opens Quick Settings on Windows 11.
+        let selectAllModifier = serverUsesAppleModifierConvention
+            ? KeyboardInputHandler.keysymSuperL : KeyboardInputHandler.keysymControlL
+        let events = Self.loginPasswordFocusInputEvents(
+            x: focusX, y: focusY, selectAllModifier: selectAllModifier)
+            + Self.loginPasswordInputEvents(
+                password: password, pacedAsTypedText: pausesBetweenTypedKeys)
         for event in events {
             switch event {
             case .key(let downFlag, let keysym):
@@ -1708,17 +1755,18 @@ public final class VNCSession {
     /// behind, and a later confirmed send must replace it, never append.
     nonisolated static func loginPasswordFocusInputEvents(
         x: UInt16,
-        y: UInt16
+        y: UInt16,
+        selectAllModifier: UInt32 = KeyboardInputHandler.keysymSuperL
     ) -> [SessionInputEvent] {
         [
             .pointer(buttonMask: 0, x: x, y: y),
             .pointer(buttonMask: 1, x: x, y: y),
             .pointer(buttonMask: 0, x: x, y: y),
             .pause(nanoseconds: 150_000_000),
-            .key(downFlag: true, keysym: KeyboardInputHandler.keysymSuperL),
+            .key(downFlag: true, keysym: selectAllModifier),
             .key(downFlag: true, keysym: 0x61),
             .key(downFlag: false, keysym: 0x61),
-            .key(downFlag: false, keysym: KeyboardInputHandler.keysymSuperL),
+            .key(downFlag: false, keysym: selectAllModifier),
             .key(downFlag: true, keysym: KeyboardInputHandler.keysymBackspace),
             .key(downFlag: false, keysym: KeyboardInputHandler.keysymBackspace),
             .pause(nanoseconds: 50_000_000),
@@ -1731,7 +1779,8 @@ public final class VNCSession {
     /// delay after each complete key tap gives login windows time to process
     /// secure text input without separating a key-down from its key-up.
     nonisolated static func loginPasswordInputEvents(
-        password: String
+        password: String,
+        pacedAsTypedText: Bool = false
     ) -> [SessionInputEvent] {
         let modifierKeysyms: [UInt32] = [
             KeyboardInputHandler.keysymCapsLock,
@@ -1744,22 +1793,19 @@ public final class VNCSession {
             KeyboardInputHandler.keysymAltR,
             KeyboardInputHandler.keysymShiftR,
         ]
-        let interKeyDelayNanoseconds: UInt64 = 5_000_000
         var events = modifierKeysyms.map {
             SessionInputEvent.key(downFlag: false, keysym: $0)
         }
 
-        func appendKeyTap(_ keysym: UInt32) {
-            guard keysym != 0 else { return }
+        let keysyms = password.map { KeyboardInputHandler.keysymForCharacter($0) }.filter { $0 != 0 }
+            + [KeyboardInputHandler.keysymReturn]
+        for (index, keysym) in keysyms.enumerated() {
             events.append(.key(downFlag: true, keysym: keysym))
             events.append(.key(downFlag: false, keysym: keysym))
-            events.append(.pause(nanoseconds: interKeyDelayNanoseconds))
+            let next = index + 1 < keysyms.count ? keysyms[index + 1] : keysym
+            events.append(.pause(nanoseconds: pacedAsTypedText
+                ? typedKeyPause(after: keysym, before: next) : passwordKeyPause))
         }
-
-        for character in password {
-            appendKeyTap(KeyboardInputHandler.keysymForCharacter(character))
-        }
-        appendKeyTap(KeyboardInputHandler.keysymReturn)
         return events
     }
 

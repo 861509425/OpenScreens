@@ -29,6 +29,28 @@ final class LoginPasswordInputTests: XCTestCase {
         ])
     }
 
+    func testAPasswordForAServerThatNeedsItIsTypedMoreSlowly() {
+        let events = VNCSession.loginPasswordInputEvents(password: "Aé", pacedAsTypedText: true)
+        XCTAssertEqual(Array(events.dropFirst(9)), [
+            .key(downFlag: true, keysym: 0x41),
+            .key(downFlag: false, keysym: 0x41),
+            .pause(nanoseconds: 80_000_000),   // before é
+            .key(downFlag: true, keysym: 0xE9),
+            .key(downFlag: false, keysym: 0xE9),
+            .pause(nanoseconds: 80_000_000),
+            .key(downFlag: true, keysym: KeyboardInputHandler.keysymReturn),
+            .key(downFlag: false, keysym: KeyboardInputHandler.keysymReturn),
+            .pause(nanoseconds: 15_000_000),
+        ])
+    }
+
+    func testKeysTypedInOneGoArePausedLongerNextToCharactersOutsideASCII() {
+        XCTAssertEqual(VNCSession.typedKeyPause(after: 0x61, before: 0x62), 15_000_000)
+        XCTAssertEqual(VNCSession.typedKeyPause(after: 0x61, before: 0xFF0D), 15_000_000)
+        XCTAssertEqual(VNCSession.typedKeyPause(after: 0x61, before: 0xE9), 80_000_000)
+        XCTAssertEqual(VNCSession.typedKeyPause(after: 0x0100_015F, before: 0x61), 80_000_000)
+    }
+
     func testPasswordFocusClickClearsFieldBeforeTypingBarrier() {
         XCTAssertEqual(
             VNCSession.loginPasswordFocusInputEvents(x: 800, y: 600),
