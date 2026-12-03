@@ -5,6 +5,8 @@ Notable changes to OpenScreens. Versions follow
 
 ## 1.4.1
 
+- **In Simplified Chinese.** The apps follow the system's language, and
+  VNC, SSH, Tailscale and the names of the three modes stay as they are.
 - **An iPhone Duo stood up like a laptop is one.** The half lying down is
   a MacBook's keyboard and trackpad, each key held for as long as it is
   touched, so ⌘ under one finger and C under another is ⌘C, and the
@@ -28,9 +30,19 @@ Notable changes to OpenScreens. Versions follow
 - **Signing in to a Mac no longer fails once in a few hundred tries.** One
   of the ways a Mac is signed in to, used when it offers nothing newer,
   refused the right password about one time in 256.
+- **On iPad the floating keyboard no longer covers the pointer.** The
+  picture slides out from under it, as it already did for the docked one.
+- **A quick connection's password stays out of the keychain.** It is kept
+  for the session only, so Retry does not ask again, and it is saved only
+  if the computer is saved to the library. A saved password the keychain
+  will not give up is now said in the sign-in prompt, and no longer looks
+  like no password was saved.
+- A computer that does not answer is said to be one, and no longer shows
+  an error from deep inside the app.
 - On iPhone and iPad the keys of the trackpad deck tap when they are
   pressed, and no longer whenever the deck is drawn again.
 - A computer's link is right when its user name has a colon in it.
+- Tags typed with a Chinese or Japanese comma are separate tags.
 
 ## 1.4.0
 
