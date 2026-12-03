@@ -23,19 +23,6 @@ public final class ExternalDisplay {
 
     private init() {}
 
-    /// The scene configuration for a scene the system is connecting, or nil
-    /// for any that is not an external display.
-    ///
-    /// The app's delegate returns this from
-    /// `application(_:configurationForConnecting:options:)`, which is how a
-    /// SwiftUI app is told about a screen it was not asked to open.
-    public static func configuration(for session: UISceneSession) -> UISceneConfiguration? {
-        guard session.role == .windowExternalDisplayNonInteractive else { return nil }
-        let configuration = UISceneConfiguration(name: "External Display", sessionRole: session.role)
-        configuration.delegateClass = ExternalDisplaySceneDelegate.self
-        return configuration
-    }
-
     fileprivate func connected() {
         isConnected = true
     }
@@ -48,11 +35,12 @@ public final class ExternalDisplay {
 /// Asks the system to give a connected display to the app, for as long as
 /// the view it is placed in is on screen.
 ///
-/// From iOS 27 a display is the app's only when something has asked for it:
-/// declaring the scene in the Info.plist is no longer enough, and without
-/// asking, the system mirrors the phone. A session asks, so that the desktop
-/// goes to the display; the library does not, so the display shows the phone
-/// while a computer is being chosen.
+/// From iOS 27 a display is the app's only when something has asked for it,
+/// and the asking says which scene delegate to use, so the app declares no
+/// scene for displays: on iOS 26, where a declared scene would take every
+/// display for the app's own whether a session wanted it or not, a display
+/// shows the phone as it always has. A session asks, so that the desktop
+/// goes to the display; the library does not.
 struct ExternalDisplayAccessory: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> ExternalDisplayAccessoryController {
         ExternalDisplayAccessoryController()
@@ -100,10 +88,6 @@ final class ExternalDisplayAccessoryController: UIViewController {
 
 /// Puts the app's window on a display that has been connected, and takes it
 /// away again.
-///
-/// Named for the Objective-C runtime as the app's Info.plist names it, so
-/// the system finds it whatever module it is built into.
-@objc(OpenScreensExternalDisplaySceneDelegate)
 public final class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
     public var window: UIWindow?
 
