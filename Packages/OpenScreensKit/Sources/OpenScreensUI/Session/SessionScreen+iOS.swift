@@ -689,7 +689,7 @@ private struct ExternalDisplayControls: View {
             // display's canvas has been laid out and the desktop is made the
             // display's size from the first.
             try? await Task.sleep(for: .milliseconds(80))
-            session.start()
+            session.startIfNeverStarted()
         }
     }
 

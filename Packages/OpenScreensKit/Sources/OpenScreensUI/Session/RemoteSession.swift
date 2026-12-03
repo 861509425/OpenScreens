@@ -136,6 +136,8 @@ public final class RemoteSession: Identifiable {
     public private(set) var isWaking = false
     private var hasEnded = false
     private var isStarting = false
+    /// Whether ``start()`` has gone ahead once. See ``startIfNeverStarted()``.
+    @ObservationIgnored private var wasStarted = false
 
     @ObservationIgnored private var connectTask: Task<Void, Never>?
     @ObservationIgnored private var connectAttempt = 0
@@ -405,6 +407,7 @@ public final class RemoteSession: Identifiable {
     /// Starts connecting, asking for credentials first when none are saved.
     public func start() {
         guard !hasEnded, engine.connectionState.canConnect, connectTask == nil else { return }
+        wasStarted = true
         failureMessage = nil
         if let quickCredentials, !computer.kind.isApple || quickCredentials.username != nil {
             connect(username: quickCredentials.username, password: quickCredentials.password, remember: false)
@@ -451,6 +454,18 @@ public final class RemoteSession: Identifiable {
                 start()
             }
         }
+    }
+
+    /// Starts the session if nothing has started it yet, as the views that
+    /// show it do when they appear.
+    ///
+    /// They appear more than once: a display plugged in or taken out swaps
+    /// the phone's view of a session for another. Started again, a session
+    /// that had failed would try again by itself, and one waiting for a
+    /// password would ask again and lose why it asked.
+    public func startIfNeverStarted() {
+        guard !wasStarted else { return }
+        start()
     }
 
     public func cancelCredentials() {

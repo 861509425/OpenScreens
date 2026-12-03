@@ -923,6 +923,38 @@ struct SessionEndToEndTests {
         #expect(asked < .seconds(3))
     }
 
+    /// The views that show a session start it as they appear, and with a
+    /// display they appear again each time it is plugged in or taken out.
+    /// A session that is waiting for a password is not started over by
+    /// that: it used to dial again and forget why it had asked.
+    @Test func aSessionsViewsStartItOnlyOnce() async throws {
+        let (session, server, model) = try await makeSession(password: "s3cret")
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.startIfNeverStarted()
+        #expect(await waitUntil {
+            if case .awaitingCredentials = session.phase { return true }
+            return false
+        })
+        session.submitCredentials(username: "", password: "wrong", remember: false)
+        #expect(await waitUntil {
+            if case .awaitingCredentials(let prompt) = session.phase { return prompt.message != nil }
+            return false
+        })
+        let attempts = server.events.filter { $0 == .connected }.count
+
+        session.startIfNeverStarted()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(server.events.filter { $0 == .connected }.count == attempts)
+        if case .awaitingCredentials(let prompt) = session.phase {
+            #expect(prompt.message != nil)
+        } else {
+            Issue.record("no longer asking for the password: \(session.phase)")
+        }
+    }
+
     @Test func endingASessionDisconnects() async throws {
         let (session, server, model) = try await makeSession()
         defer { server.stop() }
