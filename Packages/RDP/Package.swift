@@ -16,6 +16,8 @@ let package = Package(
     ],
     products: [
         .library(name: "RDP", targets: ["RDP"]),
+        // A TCP byte stream over SwiftNIO, for an app that has no other.
+        .library(name: "RDPTools", targets: ["RDPTools"]),
         // `swift run rdp-probe host[:port] user password`: connects, signs in,
         // shows what the server sent and saves the picture.
         .executable(name: "rdp-probe", targets: ["rdp-probe"]),
@@ -40,7 +42,8 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
-        // A TCP byte stream over SwiftNIO, for the probe and the tests.
+        // A TCP byte stream over SwiftNIO, for the probe, the tests and the
+        // apps for other systems.
         .target(
             name: "RDPTools",
             dependencies: [
