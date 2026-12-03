@@ -22,6 +22,8 @@ import rootshellVNC
 /// on the way out of the app, the window needs a picture already there, so
 /// the layer is then given one a second for as long as the session is on
 /// screen.
+///
+/// The window closes when the app is in front again.
 @MainActor @Observable
 final class PictureInPicture: NSObject {
     /// Whether this device can show Picture in Picture at all.
@@ -62,6 +64,8 @@ final class PictureInPicture: NSObject {
     /// Whether the app is in the background, from when it went until it
     /// comes back to the front.
     @ObservationIgnored private var isAppInBackground = UIApplication.shared.applicationState == .background
+    /// Whether the app has been in the background since it was last active.
+    @ObservationIgnored private var wasInBackground = false
     /// Whether the window has the audio session active, which keeps the app
     /// running behind it.
     @ObservationIgnored private var holdsAudioSession = false
@@ -110,6 +114,7 @@ final class PictureInPicture: NSObject {
                 for await _ in center.notifications(named: UIApplication.didEnterBackgroundNotification) {
                     guard !Task.isCancelled, let self else { return }
                     isAppInBackground = true
+                    wasInBackground = true
                     followFrames()
                 }
             },
@@ -118,6 +123,17 @@ final class PictureInPicture: NSObject {
                     guard !Task.isCancelled, let self else { return }
                     isAppInBackground = false
                     followFrames()
+                }
+            },
+            Task { [weak self] in
+                for await _ in center.notifications(named: UIApplication.didBecomeActiveNotification) {
+                    guard !Task.isCancelled, let self else { return }
+                    guard wasInBackground else { continue }
+                    // Back in the app, which shows the session itself. Asked
+                    // to close before the app is active again, the window
+                    // stayed up in the iPad Simulator.
+                    wasInBackground = false
+                    stop()
                 }
             },
         ]
