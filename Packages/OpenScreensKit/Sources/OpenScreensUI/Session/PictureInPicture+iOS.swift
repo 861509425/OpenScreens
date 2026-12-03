@@ -3,6 +3,7 @@ import AVFoundation
 import AVKit
 import OpenScreensCore
 import SwiftUI
+import Synchronization
 import UIKit
 import rootshellVNC
 
@@ -66,8 +67,9 @@ final class PictureInPicture: NSObject {
     @ObservationIgnored private var holdsAudioSession = false
     @ObservationIgnored private var lifecycleTasks: [Task<Void, Never>] = []
     /// When the session came on screen, on the host's clock: where the
-    /// window's time range starts.
-    @ObservationIgnored nonisolated(unsafe) private var liveSince = CMTime.invalid
+    /// window's time range starts. The system asks for that range on
+    /// threads of its own.
+    nonisolated private let liveSince = Mutex(CMTime.invalid)
 
     /// A picture a second, for the window to open on.
     private static let standbyInterval: TimeInterval = 1
@@ -118,7 +120,7 @@ final class PictureInPicture: NSObject {
     func prepare() {
         guard controller != nil, !isPrepared else { return }
         isPrepared = true
-        liveSince = Self.now
+        liveSince.withLock { $0 = Self.now }
         controller?.invalidatePlaybackState()
         followFrames()
     }
@@ -129,7 +131,7 @@ final class PictureInPicture: NSObject {
         isPrepared = false
         followFrames()
         given = []
-        liveSince = .invalid
+        liveSince.withLock { $0 = .invalid }
         // Taking the picture off is drawing too.
         if !VNCPresentationPolicy.isPresentationProhibited() {
             layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
@@ -301,10 +303,11 @@ extension PictureInPicture: AVPictureInPictureSampleBufferPlaybackDelegate {
     nonisolated func pictureInPictureControllerTimeRangeForPlayback(
         _ controller: AVPictureInPictureController
     ) -> CMTimeRange {
-        guard liveSince.isValid else { return .invalid }
+        let start = liveSince.withLock { $0 }
+        guard start.isValid else { return .invalid }
         // Without an end: the system shows it as live, with nothing to
         // skip through.
-        return CMTimeRange(start: liveSince, duration: .positiveInfinity)
+        return CMTimeRange(start: start, duration: .positiveInfinity)
     }
 
     nonisolated func pictureInPictureControllerIsPlaybackPaused(
