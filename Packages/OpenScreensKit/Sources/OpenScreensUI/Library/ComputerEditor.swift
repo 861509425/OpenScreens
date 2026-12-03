@@ -252,10 +252,7 @@ struct ComputerEditor: View {
         draft.host = draft.host.trimmingCharacters(in: .whitespaces)
         draft.name = draft.name.trimmingCharacters(in: .whitespaces)
         draft.port = port
-        draft.tags = tagsText
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+        draft.tags = Computer.tags(from: tagsText)
 
         let saved: Computer
         if isNew {

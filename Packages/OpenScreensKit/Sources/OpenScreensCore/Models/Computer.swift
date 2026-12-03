@@ -35,6 +35,15 @@ public struct Computer: Identifiable, Codable, Hashable, Sendable {
     /// Position in manually ordered lists.
     public var sortIndex: Int
 
+    /// Tags as they are typed into one field: separated by commas, the
+    /// full-width and enumeration commas of Chinese and Japanese included,
+    /// with the space around each taken off and empty ones left out.
+    public static func tags(from text: String) -> [String] {
+        text.split(whereSeparator: { $0 == "," || $0 == "\u{FF0C}" || $0 == "\u{3001}" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
     public init(
         id: UUID = UUID(),
         name: String,

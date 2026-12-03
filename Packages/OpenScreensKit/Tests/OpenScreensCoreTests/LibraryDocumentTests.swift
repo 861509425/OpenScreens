@@ -925,6 +925,15 @@ struct LibraryDocumentCodingTests {
 @Suite("Computer")
 struct ComputerTests {
 
+    @Test func tagsAreSplitAtTheCommasOfEveryScript() {
+        #expect(Computer.tags(from: "work, studio") == ["work", "studio"])
+        // Typed in Chinese or Japanese, with the comma those languages use.
+        #expect(Computer.tags(from: "工作\u{FF0C}工作室") == ["工作", "工作室"])
+        #expect(Computer.tags(from: "工作\u{3001}家里\u{3001}服务器") == ["工作", "家里", "服务器"])
+        #expect(Computer.tags(from: " a ,, b\u{3000}\u{FF0C} ,") == ["a", "b"])
+        #expect(Computer.tags(from: "").isEmpty)
+    }
+
     @Test func displayNameFallsBackToTheAddress() {
         #expect(Computer(name: "Studio", host: "studio.local").displayName == "Studio")
         #expect(Computer(name: "  Studio \n", host: "studio.local").displayName == "Studio")
