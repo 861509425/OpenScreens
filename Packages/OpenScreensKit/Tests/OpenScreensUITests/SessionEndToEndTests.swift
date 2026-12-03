@@ -840,6 +840,89 @@ struct SessionEndToEndTests {
         #expect(again == CGSize(width: 1024, height: 600))
     }
 
+    /// Only a fold is waited out. A window resized, a phone turned or a
+    /// keyboard brought up is asked for at once, as it always was; every
+    /// change of size used to wait 300 ms.
+    @Test func aChangeOfSizeThatIsNotAFoldIsAskedForAtOnce() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+
+        session.viewDidResize(to: CGSize(width: 640, height: 400), displayScale: 2)
+        session.viewDidResize(to: CGSize(width: 400, height: 640), displayScale: 2)
+        #expect(session.lastRequestedViewSize == CGSize(width: 400, height: 640))
+        // And on a phone whose hinge has spoken, too, while it is not folded.
+        session.devicePostureChanged(to: .open)
+        session.viewDidResize(to: CGSize(width: 640, height: 400), displayScale: 2)
+        #expect(session.lastRequestedViewSize == CGSize(width: 640, height: 400))
+    }
+
+    /// A fold passes the window through a run of sizes. Only the one it comes
+    /// to rest at is asked for.
+    @Test func aFoldIsAskedForOnceItsSizeHasComeToRest() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        session.devicePostureChanged(to: .open)
+        session.viewDidResize(to: CGSize(width: 669, height: 935), displayScale: 3)
+        let before = session.displaySizeRequestCount
+
+        // Sizes the Simulator's Duo went through as it was folded shut.
+        session.devicePostureChanged(to: .folded)
+        for size in [CGSize(width: 669, height: 475), CGSize(width: 669, height: 935),
+                     CGSize(width: 669, height: 933), CGSize(width: 594, height: 463)] {
+            session.viewDidResize(to: size, displayScale: 3)
+        }
+        #expect(session.displaySizeRequestCount == before)
+        #expect(await waitUntil { session.displaySizeRequestCount > before })
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(session.displaySizeRequestCount == before + 1)
+        #expect(session.lastRequestedViewSize == CGSize(width: 594, height: 463))
+    }
+
+    /// A hinge going back and forth between two postures that want desktops
+    /// of different sizes used to start the wait afresh each time, and the
+    /// desktop was never asked for while it went on. The deadline holds.
+    @Test func aPhoneFoldedBackAndForthIsStillAskedForADesktop() async throws {
+        let (session, server, model) = try await makeSession { computer in
+            computer.settings.postures.open = PosturePresets.Preset(moreSpace: true)
+            computer.settings.postures.folded = PosturePresets.Preset(moreSpace: false)
+        }
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        session.devicePostureChanged(to: .open)
+        session.viewDidResize(to: CGSize(width: 669, height: 935), displayScale: 3)
+        let before = session.displaySizeRequestCount
+
+        // Every quarter of a second for three and a half: shorter than the
+        // wait for the size to come to rest.
+        let start = ContinuousClock.now
+        var askedAfter: Duration?
+        for step in 0..<14 {
+            session.devicePostureChanged(to: step.isMultiple(of: 2) ? .folded : .open)
+            session.viewDidResize(
+                to: CGSize(width: 594 + step % 2 * 75, height: 463 + step % 2 * 472), displayScale: 3)
+            try await Task.sleep(for: .milliseconds(250))
+            if askedAfter == nil, session.displaySizeRequestCount > before {
+                askedAfter = ContinuousClock.now - start
+            }
+        }
+        let asked = try #require(askedAfter)
+        #expect(asked < .seconds(3))
+    }
+
     @Test func endingASessionDisconnects() async throws {
         let (session, server, model) = try await makeSession()
         defer { server.stop() }

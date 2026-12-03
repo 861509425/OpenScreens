@@ -3,10 +3,13 @@ import Foundation
 /// Waits for a size to stop changing before anything is asked for it.
 ///
 /// A folding phone being unfolded passes its window through a run of sizes in
-/// a few hundred milliseconds. A desktop that follows the screen is rebuilt
-/// for every one of them, and a Mac takes long enough over each rebuild that
-/// the next has begun before the last is on the screen. So the request waits
-/// until the size has held still for ``settle`` seconds.
+/// a few hundred milliseconds: in the Simulator's iPhone Duo four of them,
+/// or with its fading fold thirty-two, one for each frame of two-thirds of a
+/// second. A desktop that follows the screen is asked for at each, and the
+/// engine waits only 120 ms before passing a request on, so sizes further
+/// apart than that each reach the Mac, which takes long enough over a
+/// rebuild that the next has begun before the last is on the screen. So the
+/// request waits until the size has held still for ``settle`` seconds.
 ///
 /// A size that never holds still is not waited on for ever either: after
 /// ``deadline`` seconds from the first change, whatever the size is then gets

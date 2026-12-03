@@ -57,9 +57,9 @@ struct ResizeSettlerTests {
         #expect(settler.delay(for: CGSize(width: 700, height: 800), at: 1.4) == 0.3)
     }
 
-    @Test func aRotateIsNotAFold() {
-        // A rotation is one change of size, and it is worth waiting out: the
-        // Mac rebuilds its display for that too.
+    @Test func aChangeThatComesByItselfIsWaitedOnToo() {
+        // Which changes are waited on at all is for whoever asks: a session
+        // waits out a fold, and nothing else.
         var settler = ResizeSettler<CGSize>(settle: 0.3, deadline: 2)
         #expect(settler.delay(for: CGSize(width: 400, height: 800), at: 0) == 0.3)
         settler.stopWaiting()

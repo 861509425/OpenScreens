@@ -167,6 +167,13 @@ public final class RemoteSession: Identifiable {
     /// Whether the remote computer has been told what size to make yet, which
     /// is what makes the first size reported asked for at once.
     @ObservationIgnored private var hasAskedForDisplaySize = false
+    /// When the device was last found held a different way: a fold, which
+    /// passes the window through a run of sizes. See ``isFolding``.
+    @ObservationIgnored private var lastFold: TimeInterval?
+    /// How many times the remote computer has been asked for a desktop to
+    /// fit the view, and for which size last.
+    @ObservationIgnored private(set) var displaySizeRequestCount = 0
+    @ObservationIgnored private(set) var lastRequestedViewSize: CGSize?
 
     private struct DesktopRequest: Equatable {
         var room: CGSize
@@ -364,17 +371,33 @@ public final class RemoteSession: Identifiable {
     public func devicePostureChanged(to posture: DevicePosture?) {
         guard posture != devicePosture else { return }
         let askedFor = minimumDesktopSize
+        if devicePosture != nil, posture != nil {
+            // From one way of holding the phone to another: the window is
+            // about to pass through the sizes between the two.
+            lastFold = CACurrentMediaTime()
+        }
         devicePosture = posture
         // Only a posture that wants a desktop of another size has anything to
         // ask the remote computer for again. Touch mode and the deck are
         // answered here and now.
         guard minimumDesktopSize != askedFor else { return }
+        guard isFolding else {
+            requestDisplaySize()
+            return
+        }
         // The fold that brought this about is still passing the window
         // through the sizes between the two, so the new desktop is asked for
         // the way anything else that follows a fold is: once the view has
-        // come to rest.
-        displaySizeSettler.stopWaiting()
+        // come to rest. A wait already under way keeps its deadline, so a
+        // hinge going back and forth cannot put the request off for ever.
         settleDisplaySizeRequest()
+    }
+
+    /// Whether a fold is under way: the device was found held a different
+    /// way no longer ago than a wait for the size to come to rest can last.
+    private var isFolding: Bool {
+        guard let lastFold else { return false }
+        return CACurrentMediaTime() - lastFold < displaySizeSettler.deadline
     }
 
     // MARK: - Connecting
@@ -1050,15 +1073,20 @@ public final class RemoteSession: Identifiable {
         let changed = size != lastViewSize || displayScale != lastDisplayScale
         lastViewSize = size
         lastDisplayScale = displayScale
-        guard changed else { return }
-        // The canvas reports its size at every layout, and the first of them
-        // is the size the desktop is made to fit: nothing is gained by
-        // holding that back. What comes after is where a fold costs money.
-        guard hasAskedForDisplaySize else {
+        // Only a fold is waited out. A window being resized, a phone being
+        // turned or a keyboard coming up is asked for straight away, as it
+        // always was: the engine's own short wait looks after a window being
+        // dragged through many sizes. The first size a session reports is
+        // what the desktop is made to fit, and is not held back either.
+        guard isFolding, hasAskedForDisplaySize else {
             requestDisplaySize()
             return
         }
-        settleDisplaySizeRequest()
+        // The canvas reports its size at every layout, most of them of a size
+        // it has already reported.
+        if changed {
+            settleDisplaySizeRequest()
+        }
     }
 
     /// Asks for the current size once it has stopped changing.
@@ -1110,6 +1138,8 @@ public final class RemoteSession: Identifiable {
     private func sendDisplaySizeRequest() {
         guard lastViewSize.width > 1, lastViewSize.height > 1 else { return }
         hasAskedForDisplaySize = true
+        displaySizeRequestCount += 1
+        lastRequestedViewSize = lastViewSize
         let axis = settings.displays.axis(in: lastViewSize)
         if displayAxis != axis {
             displayAxis = axis
