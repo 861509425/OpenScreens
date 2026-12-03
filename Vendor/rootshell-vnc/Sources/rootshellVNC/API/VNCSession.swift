@@ -995,6 +995,23 @@ public final class VNCSession {
         }
     }
 
+    /// While `true`, remote sound is not played: what arrives is dropped,
+    /// the iOS audio session is let go of, and playback starts afresh once
+    /// this is cleared. The connection and its picture are not affected.
+    ///
+    /// For a host that declares the `audio` background mode, which keeps an
+    /// app running in the background for as long as it plays: set while the
+    /// app is put away with nothing that should go on sounding, the session
+    /// stops playing, and the app can be suspended as one without the mode
+    /// would be.
+    @ObservationIgnored
+    public var suspendsRemoteAudio: Bool = false {
+        didSet {
+            guard oldValue != suspendsRemoteAudio else { return }
+            remoteAudioPlayer?.setSuspended(suspendsRemoteAudio)
+        }
+    }
+
     /// Clear suspension AND present anything retained while the host's global
     /// presentation gate was armed. Needed for sessions created while the gate
     /// was already up (background launch on a locked device): their instance
@@ -4705,6 +4722,9 @@ public final class VNCSession {
                         playbackTimingSink: timingSink)
                 } catch {
                         logger.error("Could not initialize remote audio: \(error.localizedDescription)")
+                }
+                if suspendsRemoteAudio {
+                    remoteAudioPlayer?.setSuspended(true)
                 }
             }
         } else {
