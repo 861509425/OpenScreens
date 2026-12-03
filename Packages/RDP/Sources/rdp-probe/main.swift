@@ -191,6 +191,18 @@ if let script = ProcessInfo.processInfo.environment["RDP_SCRIPT"] {
                 try await client.key(key, down: false)
                 if command == "slowtype" { try await Task.sleep(for: .milliseconds(40)) }
             }
+        case "shifttype":
+            // As a keyboard types with Shift: Shift down, the key, Shift up
+            // before the key is let go, 60 ms between characters.
+            for scalar in argument.unicodeScalars {
+                let key = scalar.value < 0x100 ? scalar.value : 0x0100_0000 | scalar.value
+                let shifted = "~!@#$%^&*()_+{}|:\"<>?ABCDEFGHIJKLMNOPQRSTUVWXYZ".unicodeScalars.contains(scalar)
+                if shifted { try await client.key(0xFFE1, down: true) }
+                try await client.key(key, down: true)
+                if shifted { try await client.key(0xFFE1, down: false) }
+                try await client.key(key, down: false)
+                try await Task.sleep(for: .milliseconds(60))
+            }
         case "click":
             let xy = argument.split(separator: ",").compactMap { Int($0) }
             try await client.pointer(buttonMask: 0, x: xy[0], y: xy[1])
