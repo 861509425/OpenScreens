@@ -214,9 +214,18 @@ public final class VideoStreamManager: @unchecked Sendable {
         public var framesDroppedWhileGated = 0
         public var irapsDecoded = 0
         public var gatedBandCount = 0
+        /// Pictures that never came, given to the decoder as the picture
+        /// before them again.
+        public var picturesStoodIn = 0
+        /// Pictures not given to the decoder because a picture they are made
+        /// from was not there and could not be stood in for.
+        public var picturesWithheld = 0
         public init() {}
     }
     private var lossStats = LossStats()
+    /// What a one-source stream's pictures are made from. See
+    /// ``HEVCReferenceTracker``.
+    private var referenceTracker = HEVCReferenceTracker()
 
     // MARK: - Compound-frame decode ordering
 
@@ -318,6 +327,7 @@ public final class VideoStreamManager: @unchecked Sendable {
         self.lastSubmissionNanos = 0
         self.lastDecoderOutputNanos = 0
         self.droppedPacketLogCount = 0
+        self.referenceTracker.reset()
         self.multiNALAccessUnitLogCount = 0
         self.gatedIRAPLogCount = 0
         self._isActive = true
@@ -497,6 +507,10 @@ public final class VideoStreamManager: @unchecked Sendable {
                     // a gated band is dropped (its reference chain is broken —
                     // decoding it would render macroblocks, not fail).
                     guard shouldDecodeVCL(nalType: nalType, ssrc: accessUnit.ssrc) else { continue }
+                    if !usesDecodingOrderNumbers,
+                       !prepareToDecode(firstSlice: firstNAL, ssrc: accessUnit.ssrc) {
+                        continue
+                    }
                     logMultiNALAccessUnitIfNeeded(
                         don: accessUnit.don,
                         count: nalUnits.count)
@@ -799,6 +813,70 @@ public final class VideoStreamManager: @unchecked Sendable {
 
     // MARK: - Private
 
+    /// Reads a picture of a one-source stream before it is decoded, and
+    /// gives the decoder stand-ins for the pictures before it that never
+    /// came. Answers whether the picture goes to the decoder.
+    ///
+    /// A Mac does not send a lost packet again and does not answer a request
+    /// for a key frame. Without the stand-ins, a hardware decoder fails the
+    /// first picture made from a lost one, and makes nothing more.
+    private func prepareToDecode(firstSlice: Data, ssrc: UInt32) -> Bool {
+        // The decoder's own lock is never taken under this one: shutting a
+        // decoder down holds it while VideoToolbox finishes, and what it
+        // finishes records its progress under this one.
+        lock.lock()
+        let currentDecoder = decoderFailureLatch.hasFailed ? nil : decoder
+        lock.unlock()
+        let readyDecoder = currentDecoder.flatMap { $0.isReady ? $0 : nil }
+
+        lock.lock()
+        guard let picture = referenceTracker.examine(firstSlice: firstSlice) else {
+            lock.unlock()
+            // Unread: the decoder judges, as it always did.
+            return true
+        }
+        var standIns: [Data] = []
+        var gives = picture.verdict != .missingReference
+        if !gives, readyDecoder != nil,
+           let plan = referenceTracker.standIns(before: picture),
+           let parameters = referenceTracker.pictureParameters[picture.pictureParameterSetID],
+           let sequence = referenceTracker.sequenceParameters[parameters.sequenceID],
+           let writer = HEVCStandInPictureWriter(sequence: sequence, picture: parameters) {
+            let units = plan.compactMap { writer.makePicture(order: $0.order, keeping: $0.keeping) }
+            if units.count == plan.count {
+                plan.forEach { referenceTracker.noteStandIn($0) }
+                standIns = units
+                gives = true
+            }
+        }
+        if gives {
+            referenceTracker.noteGiven(picture)
+            lossStats.picturesStoodIn += standIns.count
+        } else {
+            referenceTracker.noteWithheld(picture)
+            lossStats.picturesWithheld += 1
+        }
+        let decoderForStandIns = readyDecoder
+        lock.unlock()
+
+        if !standIns.isEmpty, let decoderForStandIns {
+            for unit in standIns {
+                let time = CMTime(
+                    value: nextPresentationTimeValue(),
+                    timescale: HEVCPresentationTimeline.timescale)
+                // Decoded to be made from, not shown: it is the picture on
+                // the screen already.
+                try? decoderForStandIns.decode(
+                    nalUnits: [unit], presentationTime: time,
+                    frameTag: ssrc, showsPicture: false)
+            }
+            log.info("Stood in for \(standIns.count) lost picture(s) before picture \(picture.order)")
+        } else if !gives {
+            log.warning("Withheld picture \(picture.order): a picture it is made from never came")
+        }
+        return gives
+    }
+
     private func nextPresentationTimeValue() -> CMTimeValue {
         lock.lock()
         defer { lock.unlock() }
@@ -1047,6 +1125,7 @@ public final class VideoStreamManager: @unchecked Sendable {
             return false
         }
         lastDecoderRebuildNanos = now
+        referenceTracker.reset()
         generation = streamGeneration
         currentMediaGeneration = mediaGeneration
         oldDecoder = currentDecoder
@@ -1097,8 +1176,12 @@ public final class VideoStreamManager: @unchecked Sendable {
         lock.lock()
         switch type {
         case .vps: pendingVPS = nalUnit
-        case .sps: pendingSPS = nalUnit
-        case .pps: pendingPPS = nalUnit
+        case .sps:
+            pendingSPS = nalUnit
+            referenceTracker.noteSequenceParameters(nalUnit)
+        case .pps:
+            pendingPPS = nalUnit
+            referenceTracker.notePictureParameters(nalUnit)
         }
         guard let sps = pendingSPS, let pps = pendingPPS else {
             lock.unlock()

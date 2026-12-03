@@ -380,10 +380,15 @@ public final class HEVCDecoder: @unchecked Sendable {
     /// Feed a complete HEVC access unit for decoding. `frameTag` is handed back
     /// verbatim in the frame callback (we use it to carry the source SSRC).
     /// Each NAL unit should NOT include a start code prefix.
+    ///
+    /// - Parameter showsPicture: Whether the picture comes out of the
+    ///   decoder. A picture decoded only for later pictures to be made from
+    ///   does not.
     public func decode(
         nalUnits: [Data],
         presentationTime: CMTime,
-        frameTag: UInt32 = 0
+        frameTag: UInt32 = 0,
+        showsPicture: Bool = true
     ) throws {
         lock.lock()
         defer { lock.unlock() }
@@ -473,7 +478,10 @@ public final class HEVCDecoder: @unchecked Sendable {
         }
 
         // Decode
-        let decodeFlags = VTDecodeFrameFlags._EnableAsynchronousDecompression
+        var decodeFlags = VTDecodeFrameFlags._EnableAsynchronousDecompression
+        if !showsPicture {
+            decodeFlags.insert(._DoNotOutputFrame)
+        }
         var infoFlagsOut = VTDecodeInfoFlags()
         status = VTDecompressionSessionDecodeFrame(
             session,
