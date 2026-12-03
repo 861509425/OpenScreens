@@ -3465,6 +3465,16 @@
         }
       }
     },
+    "Network" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络"
+          }
+        }
+      }
+    },
     "Networking and SSH transport. Apache License 2.0, © Apple Inc. and the SwiftNIO project authors." : {
       "localizations" : {
         "zh-Hans" : {

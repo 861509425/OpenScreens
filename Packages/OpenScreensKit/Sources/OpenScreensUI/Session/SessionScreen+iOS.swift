@@ -881,7 +881,7 @@ final class TypingTrackpadView: UIView, UIKeyInput {
         self.session = session
         super.init(frame: .zero)
         backgroundColor = .clear
-        let pad = LaptopTrackpadView(session: session)
+        let pad = TrackpadSurfaceView(session: session)
         pad.translatesAutoresizingMaskIntoConstraints = false
         addSubview(pad)
         NSLayoutConstraint.activate([

@@ -52,6 +52,9 @@ public final class RemoteCanvasView: UIView {
     var isHoveringWithPointer = false
 
     var touchState = TouchState()
+    /// Whether the pinch under way came from a trackpad, without fingers on
+    /// the glass.
+    var trackpadPinchUnderWay = false
     var momentumLink: CADisplayLink?
     var momentum: ScrollMomentum?
     var momentumTimestamp: CFTimeInterval = 0
@@ -79,6 +82,12 @@ public final class RemoteCanvasView: UIView {
     /// Keeps two layouts of the screen from replacing each other without
     /// end. See ``publish(_:)``.
     private var layoutGuard = FlipFlopGuard<SessionChromeLayout>()
+
+    /// Keeps the display refreshing as fast as it can while the picture
+    /// moves. See ``VideoRefreshPacer``.
+    private lazy var videoRefresh = VideoRefreshPacer { [weak self] in
+        self?.session.engine.videoBandRenderer.frameCommitCount ?? 0
+    }
 
     public init(session: RemoteSession) {
         self.session = session
@@ -129,6 +138,7 @@ public final class RemoteCanvasView: UIView {
             }
         } else {
             isTracking = false
+            videoRefresh.setActive(false)
             keyboardEndFrame = nil
             floatingKeyboardFrame = .null
             if session.canvasBridge.canvas === self {
@@ -321,6 +331,7 @@ public final class RemoteCanvasView: UIView {
         framebufferLayer.contentsScale = scale
         framebufferLayer.frame = content
 
+        videoRefresh.setActive(isVideo && window != nil)
         let primary = engine.videoBandRenderer
         let secondary = engine.secondaryVideoBandRenderer
         primary.containerLayer.isHidden = !isVideo
@@ -556,6 +567,72 @@ public final class RemoteCanvasView: UIView {
     }
 }
 
+/// Asks a ProMotion display to refresh at its fastest while the remote
+/// picture is moving, and lets it slow down again when the picture stands
+/// still.
+///
+/// High Performance pictures go to the screen through a sample-buffer layer,
+/// which tells the system nothing about how often they come. Left to itself
+/// the display may refresh at 60 Hz or less, where a Mac's 50 or 60 pictures
+/// a second land unevenly. At 120 Hz each lands within 8 ms of its time.
+final class VideoRefreshPacer: NSObject {
+    private let commits: () -> UInt64
+    private var link: CADisplayLink?
+    private var lastCount: UInt64 = 0
+    private var stillTicks = 0
+    private var isFast = false
+
+    /// Refreshes without a new picture before the display may slow down:
+    /// half a second at 120 Hz.
+    private static let stillTicksBeforeSlowing = 60
+
+    init(commits: @escaping () -> UInt64) {
+        self.commits = commits
+    }
+
+    func setActive(_ active: Bool) {
+        if active {
+            guard link == nil else { return }
+            let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+            lastCount = commits()
+            stillTicks = 0
+            isFast = false
+            apply(fast: true, to: link)
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        } else {
+            link?.invalidate()
+            link = nil
+        }
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let count = commits()
+        if count != lastCount {
+            lastCount = count
+            stillTicks = 0
+            if !isFast { apply(fast: true, to: link) }
+        } else {
+            stillTicks += 1
+            if isFast, stillTicks > Self.stillTicksBeforeSlowing {
+                apply(fast: false, to: link)
+            }
+        }
+    }
+
+    private func apply(fast: Bool, to link: CADisplayLink) {
+        isFast = fast
+        link.preferredFrameRateRange = fast
+            ? CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            // Still looked at ten times a second, to notice the next picture.
+            : CAFrameRateRange(minimum: 10, maximum: 30, preferred: 10)
+    }
+
+    isolated deinit {
+        link?.invalidate()
+    }
+}
+
 /// The channel between a session's SwiftUI chrome and its UIKit canvas.
 ///
 /// The toolbar needs to ask the canvas to show the keyboard, and the canvas
@@ -641,6 +718,38 @@ public final class CanvasBridge {
 
     public func deckDrag(began: Bool) {
         canvas?.setDragAtPointer(began)
+    }
+
+    /// A scroll from a trackpad surface, in the surface's own phases.
+    public func deckScrolled(by delta: CGSize, phase: TrackpadPhase, releaseVelocity: CGSize) {
+        let scrollPhase: AppleScrollEvent.Phase = switch phase {
+        case .began: .began
+        case .changed: .changed
+        case .ended: .ended
+        case .cancelled: .cancelled
+        }
+        canvas?.scrollAtPointer(by: delta, phase: scrollPhase, releaseVelocity: releaseVelocity)
+    }
+
+    /// Two fingers pinching on a trackpad surface: a Mac's pinch to zoom.
+    public func deckMagnified(by delta: CGFloat, phase: TrackpadPhase) {
+        canvas?.magnifyAtPointer(by: delta, phase: phase)
+    }
+
+    /// Two fingers turning on a trackpad surface.
+    public func deckRotated(by degrees: CGFloat, phase: TrackpadPhase) {
+        canvas?.rotateAtPointer(by: degrees, phase: phase)
+    }
+
+    /// Three fingers tapped on a trackpad surface.
+    public func deckLookUp() {
+        canvas?.lookUpAtPointer()
+    }
+
+    /// Three or four fingers swiping on a trackpad surface.
+    public func deckSwiped(fingers: Int, translation: CGSize, phase: TrackpadPhase, axis: TrackpadSwipeAxis) {
+        noteWorkOnRemoteScreen()
+        canvas?.swipeOnMac(fingers: fingers, translation: translation, phase: phase, axis: axis)
     }
 }
 #endif

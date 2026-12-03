@@ -310,6 +310,10 @@ enum DebugAutomation {
     ///     drag=300,300>900,200  press at the first pixel, drag to the second, let go
     ///     send=/path>~/Downloads  copy a file straight into a folder on the Mac
     ///     clip=text         put text on the remote clipboard
+    ///     pinch=1.5@640,400 pinch to zoom there, as a Mac's trackpad does
+    ///     turn=30@640,400   turn two fingers 30 degrees anticlockwise there
+    ///     smartzoom=640,400 double-tap with two fingers there
+    ///     lookup=640,400    tap with three fingers there
     ///     curtain=on|off    hide or show the remote Mac's own screen
     ///     lock=1            end the session, as closing its window does
     ///     w=250             wait, in milliseconds
@@ -370,6 +374,57 @@ enum DebugAutomation {
                 try? await Task.sleep(for: .milliseconds(90))
                 session.pointer(buttons: [], at: point)
                 try? await Task.sleep(for: .milliseconds(250))
+            case "pinch", "turn":
+                // pinch=1.5@640,400 spreads the fingers to half as large again
+                // there; turn=30@640,400 turns them 30 degrees anticlockwise.
+                guard let at = argument.lastIndex(of: "@"),
+                      let amount = Double(argument[..<at]) else { continue }
+                let parts = argument[argument.index(after: at)...].split(separator: ",").compactMap { Double($0) }
+                guard parts.count == 2 else { continue }
+                let point = CGPoint(x: parts[0], y: parts[1])
+                session.pointer(buttons: [], at: point)
+                try? await Task.sleep(for: .milliseconds(200))
+                let steps = 12
+                let send: (CGFloat, TrackpadPhase) -> Void = verb == "pinch"
+                    ? { session.magnify(by: $0, phase: $1, at: point) }
+                    : { session.rotate(by: $0, phase: $1, at: point) }
+                send(0, .began)
+                for _ in 0..<steps {
+                    try? await Task.sleep(for: .milliseconds(16))
+                    send(verb == "pinch" ? CGFloat(pow(amount, 1 / Double(steps)) - 1) : CGFloat(amount / Double(steps)), .changed)
+                }
+                try? await Task.sleep(for: .milliseconds(16))
+                send(0, .ended)
+                try? await Task.sleep(for: .milliseconds(300))
+            case "scroll":
+                // scroll=0,-120@640,400 scrolls with two fingers, with phases.
+                guard let at = argument.lastIndex(of: "@") else { continue }
+                let amounts = argument[..<at].split(separator: ",").compactMap { Double($0) }
+                let parts = argument[argument.index(after: at)...].split(separator: ",").compactMap { Double($0) }
+                guard amounts.count == 2, parts.count == 2 else { continue }
+                let point = CGPoint(x: parts[0], y: parts[1])
+                session.pointer(buttons: [], at: point)
+                session.gesture(.began, at: point)
+                session.scroll(by: .zero, at: point, phase: .began)
+                for _ in 0..<12 {
+                    try? await Task.sleep(for: .milliseconds(16))
+                    session.scroll(by: CGSize(width: amounts[0] / 12, height: amounts[1] / 12), at: point, phase: .changed)
+                }
+                session.scroll(by: .zero, at: point, phase: .ended)
+                session.gesture(.ended, at: point)
+                try? await Task.sleep(for: .milliseconds(300))
+            case "smartzoom", "lookup":
+                let parts = argument.split(separator: ",").compactMap { Double($0) }
+                guard parts.count == 2 else { continue }
+                let point = CGPoint(x: parts[0], y: parts[1])
+                session.pointer(buttons: [], at: point)
+                try? await Task.sleep(for: .milliseconds(200))
+                if verb == "lookup" {
+                    session.lookUp(at: point)
+                } else {
+                    session.smartMagnify(at: point)
+                }
+                try? await Task.sleep(for: .milliseconds(300))
             case "drop":
                 guard let at = argument.lastIndex(of: "@") else { continue }
                 let url = URL(fileURLWithPath: String(argument[..<at]))
@@ -546,6 +601,9 @@ enum DebugAutomation {
             "cursorRendering": session.engine.activeCursorRendering.rawValue,
             "encryption": String(describing: session.engine.negotiatedContentEncryption),
             "clipboardRequest": session.engine.supportsRemoteClipboardRequest,
+            "serverName": session.engine.serverName,
+            "route": String(describing: session.route),
+            "securityType": session.engine.getDiagnostics().selectedSecurityType.map { String(describing: $0) } ?? "",
         ]
         if let reason = session.fallbackReason {
             report["fallbackReason"] = reason

@@ -646,6 +646,7 @@ public final class RemoteSession: Identifiable {
                 if self.engine.connectionState == .disconnecting {
                     try await Task.sleep(for: .milliseconds(150))
                 }
+                self.route = TailscaleAddress.contains(request.host) ? .tailscale : .direct
                 try await self.engine.connect(credentials: request)
             } catch is CancellationError {
                 return
@@ -688,6 +689,20 @@ public final class RemoteSession: Identifiable {
             }
         }
     }
+
+    // MARK: - The network
+
+    /// How the session reaches the computer.
+    public enum Route: Equatable, Sendable {
+        /// At the address saved for it.
+        case direct
+        /// At a Tailscale address: every packet passes through Tailscale on
+        /// both ends, which on an iPhone or iPad costs smoothness the local
+        /// network does not. The statistics say so.
+        case tailscale
+    }
+
+    public private(set) var route: Route = .direct
 
     // MARK: - Secure tunnel
 
@@ -1493,6 +1508,140 @@ public final class RemoteSession: Identifiable {
 
     @ObservationIgnored private var scrollRemainder = FractionAccumulator()
     @ObservationIgnored private var pointerButtonsDown: PointerButtons = []
+
+    // MARK: - A Mac's trackpad gestures
+
+    /// How far a pinch has gone, as a factor, and how many zoom steps it has
+    /// been sent as, where it has to be sent as keys.
+    @ObservationIgnored private var pinchScale: CGFloat = 1
+    @ObservationIgnored private var pinchStepsSent = 0
+
+    /// A pinch on a trackpad: a Mac's own pinch to zoom, which zooms a map, a
+    /// photo or a page smoothly and around the pointer. Where the Mac does
+    /// not take it, it is sent as ⌘+ and ⌘−, a step for each quarter the
+    /// fingers spread or close.
+    ///
+    /// - Parameter delta: How much larger since the last, as a fraction.
+    public func magnify(by delta: CGFloat, phase: TrackpadPhase, at point: CGPoint) {
+        guard canSendInput, delta.isFinite else { return }
+        if sendsNativeGestures {
+            sendGesture(.magnify(delta, phase: phase), at: point)
+            return
+        }
+        if phase == .began {
+            pinchScale = 1
+            pinchStepsSent = 0
+        }
+        pinchScale *= max(0.01, 1 + delta)
+        let steps = Int(log(pinchScale) / log(TwoFingerGesture.zoomStep))
+        let modifier: KeyModifiers = computer.kind.isApple ? .command : .control
+        while pinchStepsSent != steps {
+            let zoomsIn = steps > pinchStepsSent
+            tap(.character(zoomsIn ? "=" : "-"), modifiers: modifier)
+            pinchStepsSent += zoomsIn ? 1 : -1
+        }
+        if phase == .ended || phase == .cancelled {
+            pinchScale = 1
+            pinchStepsSent = 0
+        }
+    }
+
+    /// Two fingers turning on a trackpad, which turns a photo or a map on a
+    /// Mac that takes it. Nothing else stands in for it.
+    public func rotate(by degrees: CGFloat, phase: TrackpadPhase, at point: CGPoint) {
+        guard canSendInput, degrees.isFinite, sendsNativeGestures else { return }
+        sendGesture(.rotate(degrees, phase: phase), at: point)
+    }
+
+    /// Looks up the word or thing under the pointer, as a three-finger tap
+    /// does on a Mac.
+    public func lookUp(at point: CGPoint) {
+        guard canSendInput, computer.kind.isApple else { return }
+        if sendsNativeGestures {
+            sendGesture(.lookUp, at: point)
+            return
+        }
+        send(Self.lookUpShortcut)
+    }
+
+    /// Three or four fingers swiping on a trackpad: Mission Control, App
+    /// Exposé, or the next space, sent as the keys for them once the swipe
+    /// is over.
+    public func swipe(
+        fingers: Int, translation: CGSize, phase: TrackpadPhase, axis: TrackpadSwipeAxis, at point: CGPoint
+    ) {
+        // Screen Sharing has no message for these: a Mac's Dock takes them
+        // from its own trackpad only. The keys for them do the same thing.
+        guard canSendInput, computer.kind.isApple else { return }
+        guard phase == .ended,
+              let direction = SwipeDirection.resolve(
+                translation: CGPoint(x: translation.width, y: translation.height)),
+              let shortcut = RemoteShortcut.macSystemGesture(for: direction) else { return }
+        send(shortcut)
+    }
+
+    /// A trackpad gesture the way a Mac's own trackpad reports it.
+    enum NativeGesture: Equatable {
+        case magnify(CGFloat, phase: TrackpadPhase)
+        case rotate(CGFloat, phase: TrackpadPhase)
+        case smartMagnify
+        case lookUp
+    }
+
+    /// Whether the Mac is sent pinches, turns and Look Up as gestures of its
+    /// own, as Apple's Screen Sharing sends them: a Mac whose server takes
+    /// Apple's input events. Others are sent the keys for the same things.
+    var sendsNativeGestures: Bool {
+        computer.kind.isApple && engine.serverCapabilities?.supportsServerCommand(
+            AppleServerCapabilities.preciseScrollCommand) == true
+    }
+
+    func sendGesture(_ gesture: NativeGesture, at point: CGPoint) {
+        let wire = wirePoint(point)
+        func phase(_ phase: TrackpadPhase) -> AppleScrollEvent.Phase {
+            switch phase {
+            case .began: .began
+            case .changed: .changed
+            case .ended: .ended
+            case .cancelled: .cancelled
+            }
+        }
+        // A pinch or a turn reaches the Mac's apps only inside a gesture
+        // series a trackpad's two fingers open, which is a scroll's: a Mac
+        // drops one sent on its own, or in a series of any other kind.
+        func series(_ kind: AppleGestureEvent.Kind) {
+            engine.sendGestureEvent(AppleGestureEvent(
+                kind: kind, sourceSubtype: .twoFingerSeries, x: wire.x, y: wire.y))
+        }
+        switch gesture {
+        case .magnify(let delta, let gesturePhase):
+            if gesturePhase == .began { series(.began) }
+            engine.sendTrackpadGesture(.magnify(
+                Double(delta), phase: phase(gesturePhase), x: wire.x, y: wire.y))
+            if gesturePhase == .ended || gesturePhase == .cancelled { series(.ended) }
+        case .rotate(let degrees, let gesturePhase):
+            if gesturePhase == .began { series(.began) }
+            engine.sendTrackpadGesture(.rotate(
+                Double(degrees), phase: phase(gesturePhase), x: wire.x, y: wire.y))
+            if gesturePhase == .ended || gesturePhase == .cancelled { series(.ended) }
+        case .smartMagnify:
+            engine.sendTrackpadGesture(.smartMagnify(x: wire.x, y: wire.y))
+        case .lookUp:
+            engine.sendTrackpadGesture(.lookUp(x: wire.x, y: wire.y))
+        }
+    }
+
+    /// A two-finger double tap: a Mac zooms in on what is under the pointer,
+    /// or back out.
+    public func smartMagnify(at point: CGPoint) {
+        guard canSendInput, sendsNativeGestures else { return }
+        sendGesture(.smartMagnify, at: point)
+    }
+
+    /// What a three-finger tap does on a Mac: looks up the word under the
+    /// pointer.
+    static let lookUpShortcut = RemoteShortcut(
+        name: String(localized: "Look Up"), modifiers: [.control, .command], key: .character("d"))
 
     // MARK: - Keyboard
 

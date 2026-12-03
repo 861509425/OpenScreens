@@ -108,6 +108,11 @@ struct StatisticsOverlay: View {
                 if let encryption = statistics.encryption {
                     row("Security", encryption)
                 }
+                if session.route == .tailscale {
+                    // At home, a Mac saved with its Tailscale address is
+                    // smoother reached across the local network.
+                    row("Network", "Tailscale")
+                }
             } else {
                 Text("Measuring…")
                     .foregroundStyle(.secondary)
