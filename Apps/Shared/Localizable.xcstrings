@@ -409,16 +409,6 @@
         }
       }
     },
-    "5900" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5900"
-          }
-        }
-      }
-    },
     "60 fps" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1129,6 +1119,16 @@
         }
       }
     },
+    "Connect With" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接方式"
+          }
+        }
+      }
+    },
     "Connect to ${computer}" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1255,6 +1255,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接到主机名、IP地址或vnc://链接。"
+          }
+        }
+      }
+    },
+    "Connects with Remote Desktop, built into Windows. To use its VNC server instead, give the port, such as :5900." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过Windows内置的“远程桌面”连接。如要改用其VNC服务器，请写明端口，例如:5900。"
           }
         }
       }
@@ -1979,12 +1989,12 @@
         }
       }
     },
-    "Enter a host name, an IP address or a vnc:// link." : {
+    "Enter a host name, an IP address, or a vnc:// or rdp:// link." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入主机名、IP地址或vnc://链接。"
+            "value" : "输入主机名、IP地址，或vnc://或rdp://链接。"
           }
         }
       }
@@ -4725,6 +4735,46 @@
         }
       }
     },
+    "Remote Desktop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程桌面"
+          }
+        }
+      }
+    },
+    "Remote Desktop (RDP)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程桌面（RDP）"
+          }
+        }
+      }
+    },
+    "Remote Desktop sends the picture without losing any of its detail. Fit This Display has Windows make its desktop the size of the window." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程桌面传送画面时不会丢失任何细节。“适合此显示器”会让Windows把桌面设为窗口的大小。"
+          }
+        }
+      }
+    },
+    "Remote Desktop sends the picture without losing any of its detail. There is no mode to choose." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程桌面传送画面时不会丢失任何细节，无需选择模式。"
+          }
+        }
+      }
+    },
     "Remote Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5325,6 +5375,16 @@
         }
       }
     },
+    "Sends which key you pressed, as a keyboard plugged into the computer would, and Windows’s keyboard layout decides what it types. Games need this." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "像接在这台电脑上的键盘一样发送你按下的是哪个键，由Windows的键盘布局决定键入什么。玩游戏时需要这样。"
+          }
+        }
+      }
+    },
     "Sessions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5601,6 +5661,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "软件"
+          }
+        }
+      }
+    },
+    "Someone else connected to this session, here or from another device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有人从这里或另一台设备连接到了此会话。"
           }
         }
       }
@@ -6271,6 +6341,26 @@
         }
       }
     },
+    "The account is locked after too many attempts. Try again later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试次数过多，此账户已被锁定。请稍后再试。"
+          }
+        }
+      }
+    },
+    "The account signed in, but it may not use Remote Desktop on this computer. Add it to the Remote Desktop Users group there, or use an administrator's account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户已登录，但不能在这台电脑上使用远程桌面。请在那台电脑上把它加入“Remote Desktop Users”组，或使用管理员的账户。"
+          }
+        }
+      }
+    },
     "The app closes and opens again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6311,6 +6401,26 @@
         }
       }
     },
+    "The computer closed the connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑关闭了连接。"
+          }
+        }
+      }
+    },
+    "The computer could not prove it holds the key of its own certificate. Someone may be intercepting the connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑无法证明它持有自己证书的密钥。可能有人在拦截连接。"
+          }
+        }
+      }
+    },
     "The computer did not accept that user name and password for Remote Login." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6327,6 +6437,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这台电脑没有响应。请检查它是否处于唤醒状态，以及能否从此网络访问。"
+          }
+        }
+      }
+    },
+    "The computer ended the session (code %@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑结束了会话（代码%@）。"
+          }
+        }
+      }
+    },
+    "The computer only offers the old Remote Desktop security, which anyone on the network could read. Turn on Network Level Authentication for Remote Desktop on it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑只提供旧式的远程桌面安全机制，网络上的任何人都能读取。请在它上面为远程桌面打开“网络级别身份验证”。"
+          }
+        }
+      }
+    },
+    "The computer passed the connection on to another server, which OpenScreens cannot follow yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑把连接转给了另一台服务器，OpenScreens目前还无法跟随。"
           }
         }
       }
@@ -6357,6 +6497,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这台电脑拒绝了连接。若要浏览它的文件，请在那台Mac的“系统设置”>“通用”>“共享”中打开“远程登录”。"
+          }
+        }
+      }
+    },
+    "The computer sent something OpenScreens could not read: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑发送了OpenScreens无法读取的内容：%@。"
+          }
+        }
+      }
+    },
+    "The computer turned down the security OpenScreens offered." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑拒绝了OpenScreens提供的安全机制。"
+          }
+        }
+      }
+    },
+    "The computer turned the connection down." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑拒绝了连接。"
+          }
+        }
+      }
+    },
+    "The computer's certificate was not accepted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑的证书未被接受。"
           }
         }
       }
@@ -6593,6 +6773,16 @@
         }
       }
     },
+    "The password has expired. Change it on the computer itself, then connect again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码已过期。请在那台电脑上更改密码，然后再次连接。"
+          }
+        }
+      }
+    },
     "The port must be a number between 1 and 65535." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6773,12 +6963,62 @@
         }
       }
     },
+    "The session ended because it was idle for too long." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话因闲置时间过长而结束。"
+          }
+        }
+      }
+    },
+    "The session ended because nobody signed in in time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于没有人及时登录，会话已结束。"
+          }
+        }
+      }
+    },
+    "The session was disconnected from inside Windows." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已在Windows中断开。"
+          }
+        }
+      }
+    },
+    "The session was disconnected on the computer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已在这台电脑上被断开。"
+          }
+        }
+      }
+    },
     "The session was ended from the other computer." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "会话已从另一台电脑上结束。"
+          }
+        }
+      }
+    },
+    "The session was signed out on the computer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已在这台电脑上被注销。"
           }
         }
       }
@@ -6933,12 +7173,32 @@
         }
       }
     },
+    "This account may not use Remote Desktop on this computer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户不能在这台电脑上使用远程桌面。"
+          }
+        }
+      }
+    },
     "This app is not set up to look for nearby computers. Its Bonjour service types must be listed under NSBonjourServices in Info.plist." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "此App未设置为查找附近的电脑。必须在Info.plist的NSBonjourServices下列出它的Bonjour服务类型。"
+          }
+        }
+      }
+    },
+    "This computer asks for a Remote Desktop licence, which OpenScreens cannot present yet. Windows that is not a Remote Desktop server needs none." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑要求远程桌面许可证，OpenScreens目前还无法提供。不是远程桌面服务器的Windows不需要许可证。"
           }
         }
       }
@@ -7337,6 +7597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在此键入、听写或粘贴文本。"
+          }
+        }
+      }
+    },
+    "Types what your keyboard types, whichever keyboard layout Windows uses. Option works as Alt, except where your keyboard layout needs it to type a symbol such as @ or {." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无论Windows使用哪种键盘布局，都会键入你的键盘所键入的内容。Option用作Alt，但你的键盘布局需要用它键入@或{等符号时除外。"
           }
         }
       }
@@ -7787,6 +8057,26 @@
         }
       }
     },
+    "Windows account name or email" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows账户名称或电子邮件"
+          }
+        }
+      }
+    },
+    "Windows did not let this account sign in from here. It may be turned off, have expired, or be limited to certain hours or computers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows不允许此账户从这里登录。它可能已被停用、已过期，或只能在特定时间或特定电脑上使用。"
+          }
+        }
+      }
+    },
     "With system shortcuts on, combinations such as ⌘Q and ⌘W act on the remote Mac while the pointer is over its screen." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7883,6 +8173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你当前使用的是%@。"
+          }
+        }
+      }
+    },
+    "You signed out of Windows." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已注销Windows。"
           }
         }
       }
