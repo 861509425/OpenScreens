@@ -60,8 +60,8 @@ public final class RemoteCanvasView: UIView {
 
     // MARK: Keyboard state (shared with the keyboard extension)
 
-    /// Hardware keys that are down and were sent to the remote computer.
-    var pressedKeys: Set<UIKeyboardHIDUsage> = []
+    /// What the hardware keyboard has down on the remote computer.
+    var hardwareKeys = HardwareKeyPresses()
     var showsSoftwareKeyboard = false
     let emptyInputView = UIView(frame: .zero)
     var keyboardAccessory: UIView?

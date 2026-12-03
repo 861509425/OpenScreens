@@ -767,27 +767,31 @@ private struct TypingTrackpad: UIViewRepresentable {
         view.onKeyboardHidden = { [$showsKeyboard] in
             $showsKeyboard.wrappedValue = false
         }
-        if showsKeyboard, !view.isFirstResponder {
-            view.becomeFirstResponder()
-        } else if !showsKeyboard, view.isFirstResponder {
-            view.resignFirstResponder()
-        }
+        view.setSoftwareKeyboardVisible(showsKeyboard)
     }
 }
 
-/// A trackpad that takes the phone's keyboard as well.
+/// A trackpad that takes the phone's keyboards as well.
 ///
 /// The canvas is what is typed into on the phone's own screen. With the
 /// desktop on a display that cannot be touched, the canvas is there and
 /// cannot have the keyboard, so the trackpad has it instead: the letters are
 /// typed on the remote computer, with the row of modifiers, Escape, Tab and
-/// arrows above the keys as on the phone's own screen.
+/// arrows above the keys as on the phone's own screen. A keyboard paired
+/// with the phone types here too, for as long as the trackpad is on the
+/// screen, whether or not the phone's own keyboard is up.
 final class TypingTrackpadView: UIView, UIKeyInput {
     private let session: RemoteSession
     /// Told when the keyboard goes away by itself, to keep the button that
     /// brings it out in step.
     var onKeyboardHidden: (() -> Void)?
     private lazy var accessory: UIView = makeAccessory()
+    /// Whether the phone's own keyboard is up. While it is not, an empty
+    /// view stands in for it, so that the trackpad keeps the keyboard focus
+    /// a paired keyboard needs without keys covering the screen.
+    private var showsSoftwareKeyboard = false
+    private let emptyInputView = UIView(frame: .zero)
+    private var hardwareKeys = HardwareKeyPresses()
 
     init(session: RemoteSession) {
         self.session = session
@@ -811,18 +815,73 @@ final class TypingTrackpadView: UIView, UIKeyInput {
 
     override var canBecomeFirstResponder: Bool { true }
 
-    override var inputAccessoryView: UIView? { accessory }
+    override var inputView: UIView? { showsSoftwareKeyboard ? nil : emptyInputView }
+
+    override var inputAccessoryView: UIView? { showsSoftwareKeyboard ? accessory : nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            becomeFirstResponder()
+        } else {
+            hardwareKeys.releaseAll(for: session)
+        }
+    }
+
+    func setSoftwareKeyboardVisible(_ visible: Bool) {
+        if window != nil, !isFirstResponder {
+            becomeFirstResponder()
+        }
+        guard visible != showsSoftwareKeyboard else { return }
+        showsSoftwareKeyboard = visible
+        reloadInputViews()
+    }
+
+    /// The phone's keyboard was put away from the row above it.
+    private func hideSoftwareKeyboard() {
+        setSoftwareKeyboardVisible(false)
+        // After the update that asked for it, never during it.
+        Task { @MainActor [weak self] in
+            self?.onKeyboardHidden?()
+        }
+    }
 
     @discardableResult
     override func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
         if resigned {
-            // After the update that asked for it, never during it.
-            Task { @MainActor [weak self] in
-                self?.onKeyboardHidden?()
+            hardwareKeys.releaseAll(for: session)
+            if showsSoftwareKeyboard {
+                showsSoftwareKeyboard = false
+                Task { @MainActor [weak self] in
+                    self?.onKeyboardHidden?()
+                }
             }
         }
         return resigned
+    }
+
+    // MARK: A paired keyboard
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let unhandled = hardwareKeys.began(presses, for: session)
+        if !unhandled.isEmpty {
+            super.pressesBegan(unhandled, with: event)
+        }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let unhandled = hardwareKeys.ended(presses, for: session)
+        if !unhandled.isEmpty {
+            super.pressesEnded(unhandled, with: event)
+        }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let unhandled = hardwareKeys.ended(presses, for: session)
+        if !unhandled.isEmpty {
+            super.pressesCancelled(unhandled, with: event)
+        }
     }
 
     // MARK: Typing
@@ -854,7 +913,7 @@ final class TypingTrackpadView: UIView, UIKeyInput {
     private func makeAccessory() -> UIView {
         let bar = KeyboardAccessoryBar(
             session: session, bridge: session.canvasBridge,
-            onHide: { [weak self] in self?.resignFirstResponder() })
+            onHide: { [weak self] in self?.hideSoftwareKeyboard() })
         let host = UIHostingController(rootView: bar)
         host.view.backgroundColor = .clear
         host.sizingOptions = .intrinsicContentSize
