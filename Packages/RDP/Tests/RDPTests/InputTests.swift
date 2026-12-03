@@ -57,9 +57,53 @@ struct KeyboardTests {
         #expect(keyboard.key(0x76, down: false) == [.scancode(0x2F, extended: false, released: true)])
     }
 
-    @Test func releaseAllLetsGoOfEverything() {
+    @Test func capitalsGoWithoutShift() {
+        // Five Shifts with only characters between them make Windows offer
+        // Sticky Keys; a character sent as Unicode needs no Shift.
+        var keyboard = RDPKeyboard()
+        #expect(keyboard.key(0xFFE1, down: true).isEmpty)
+        #expect(keyboard.key(0x41, down: true) == [.unicode(0x41, released: false)])
+        #expect(keyboard.key(0x41, down: false) == [.unicode(0x41, released: true)])
+        #expect(keyboard.key(0xFFE1, down: false).isEmpty)
+    }
+
+    @Test func aKeyThatGoesByScanCodeGetsTheShiftHeldBack() {
         var keyboard = RDPKeyboard()
         _ = keyboard.key(0xFFE1, down: true)
+        _ = keyboard.key(0x21, down: true)   // !, as Unicode
+        // Shift and an arrow select.
+        #expect(keyboard.key(0xFF51, down: true) == [
+            .scancode(0x2A, extended: false, released: false), .scancode(0x4B, extended: true, released: false),
+        ])
+        #expect(keyboard.key(0xFF51, down: false) == [.scancode(0x4B, extended: true, released: true)])
+        #expect(keyboard.key(0xFFE1, down: false) == [.scancode(0x2A, extended: false, released: true)])
+    }
+
+    @Test func aShortcutWithShiftHasTheShift() {
+        var keyboard = RDPKeyboard()
+        #expect(keyboard.key(0xFFE3, down: true) == [.scancode(0x1D, extended: false, released: false)])
+        #expect(keyboard.key(0xFFE1, down: true).isEmpty)
+        #expect(keyboard.key(0x53, down: true) == [
+            .scancode(0x2A, extended: false, released: false), .scancode(0x1F, extended: false, released: false),
+        ])
+    }
+
+    @Test func byPositionShiftIsAKeyLikeAnyOther() {
+        var keyboard = RDPKeyboard(byPosition: true)
+        #expect(keyboard.key(0xFFE1, down: true) == [.scancode(0x2A, extended: false, released: false)])
+    }
+
+    @Test func aHeldBackShiftGoesBeforeAClickOrTheWheel() {
+        var keyboard = RDPKeyboard()
+        _ = keyboard.key(0xFFE1, down: true)
+        #expect(keyboard.sendHeldBackModifiers() == [.scancode(0x2A, extended: false, released: false)])
+        #expect(keyboard.sendHeldBackModifiers().isEmpty)
+        #expect(keyboard.key(0xFFE1, down: false) == [.scancode(0x2A, extended: false, released: true)])
+    }
+
+    @Test func releaseAllLetsGoOfEverything() {
+        var keyboard = RDPKeyboard()
+        _ = keyboard.key(0xFFE3, down: true)
         _ = keyboard.key(0x41, down: true)
         let released = keyboard.releaseAll()
         #expect(released.count == 2)

@@ -620,9 +620,12 @@ public actor RDPClient {
                 events += keyboard.key(keysym, down: down, macKeyCode: macKeyCode)
             case let .pointer(mask, x, y):
                 lastPointer = (x, y)
+                // Shift-click selects: a held-back Shift goes first.
+                if mask != mouse.buttonMask { events += keyboard.sendHeldBackModifiers() }
                 events += mouse.pointer(buttonMask: mask, x: x, y: y)
             case let .wheel(vertical, horizontal, x, y):
                 lastPointer = (x, y)
+                events += keyboard.sendHeldBackModifiers()
                 events += mouse.wheel(vertical: vertical, horizontal: horizontal, x: x, y: y)
             }
         }
@@ -638,13 +641,14 @@ public actor RDPClient {
     /// The pointer, with an RFB button mask.
     public func pointer(buttonMask: UInt8, x: Int, y: Int) async throws {
         lastPointer = (x, y)
-        try await sendInput(mouse.pointer(buttonMask: buttonMask, x: x, y: y))
+        let modifiers = buttonMask != mouse.buttonMask ? keyboard.sendHeldBackModifiers() : []
+        try await sendInput(modifiers + mouse.pointer(buttonMask: buttonMask, x: x, y: y))
     }
 
     /// Wheel turns in 1/120ths of a notch, positive away from the user.
     public func wheel(vertical: Int, horizontal: Int, x: Int, y: Int) async throws {
         lastPointer = (x, y)
-        try await sendInput(mouse.wheel(vertical: vertical, horizontal: horizontal, x: x, y: y))
+        try await sendInput(keyboard.sendHeldBackModifiers() + mouse.wheel(vertical: vertical, horizontal: horizontal, x: x, y: y))
     }
 
     /// Lets go of every key and button, so nothing stays stuck.

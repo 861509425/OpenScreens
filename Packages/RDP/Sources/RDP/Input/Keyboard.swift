@@ -182,6 +182,8 @@ public struct RDPKeyboard: Sendable {
     /// matches.
     private var down: [UInt32: [RDPInputEvent]] = [:]
     private var heldModifiers: Set<UInt32> = []
+    /// Shift and AltGr keys that are down here but have not been sent.
+    private var heldBack: [UInt32] = []
 
     public init(byPosition: Bool = false) {
         self.byPosition = byPosition
@@ -196,6 +198,16 @@ public struct RDPKeyboard: Sendable {
     ]
 
     private var shortcutHeld: Bool { !heldModifiers.isDisjoint(with: Self.shortcutModifiers) }
+
+    /// Shift and AltGr only change which character a key types, and a
+    /// character goes as Unicode, which needs neither. They are held back
+    /// until something that goes by its scan code needs them: an arrow that
+    /// selects, a shortcut, a click. Sent before every capital, five of them
+    /// with nothing but characters between made Windows offer Sticky Keys,
+    /// and its dialog took the keys typed after it.
+    static let characterModifiers: Set<UInt32> = [0xFFE1, 0xFFE2, 0xFE03]
+
+    private var holdsBackCharacterModifiers: Bool { !byPosition && takesUnicode }
 
     /// The lock keys' state as the server is told it: Num Lock on, so the
     /// keypad types numbers as a Mac's does, and Caps Lock as it is here.
@@ -213,19 +225,40 @@ public struct RDPKeyboard: Sendable {
         }
         guard isDown else {
             if Self.modifierKeysyms.contains(keysym) { heldModifiers.remove(keysym) }
+            heldBack.removeAll { $0 == keysym }
             guard let pressed = down.removeValue(forKey: keysym) else { return [] }
             return pressed.compactMap(Self.released)
         }
 
+        if holdsBackCharacterModifiers, Self.characterModifiers.contains(keysym) {
+            heldModifiers.insert(keysym)
+            if down[keysym] == nil, !heldBack.contains(keysym) { heldBack.append(keysym) }
+            return []
+        }
         let events = pressEvents(keysym, macKeyCode: macKeyCode)
         if Self.modifierKeysyms.contains(keysym) { heldModifiers.insert(keysym) }
         guard !events.isEmpty else { return [] }
+        let goesByScanCode = events.contains { if case .unicode = $0 { false } else { true } }
+        let modifiers = goesByScanCode ? sendHeldBackModifiers() : []
         if let previous = down[keysym], previous != events {
             // Down again as something else: let go of what it was.
             down[keysym] = events
-            return previous.compactMap(Self.released) + events
+            return modifiers + previous.compactMap(Self.released) + events
         }
         down[keysym] = events
+        return modifiers + events
+    }
+
+    /// The Shift and AltGr keys held back, pressed now, for a key or a
+    /// click that needs them.
+    public mutating func sendHeldBackModifiers() -> [RDPInputEvent] {
+        let events: [RDPInputEvent] = heldBack.compactMap { keysym in
+            guard let code = Scancode.special[keysym] else { return nil }
+            let press = RDPInputEvent.scancode(code.code, extended: code.extended, released: false)
+            down[keysym] = [press]
+            return press
+        }
+        heldBack.removeAll()
         return events
     }
 
@@ -255,6 +288,7 @@ public struct RDPKeyboard: Sendable {
         let events = down.keys.sorted().flatMap { (down[$0] ?? []).compactMap(Self.released) }
         down.removeAll()
         heldModifiers.removeAll()
+        heldBack.removeAll()
         return events
     }
 
@@ -286,6 +320,9 @@ public struct RDPMouse: Sendable {
     private var buttons: UInt8 = 0
 
     public init() {}
+
+    /// The buttons that are down, as an RFB mask.
+    public var buttonMask: UInt8 { buttons }
 
     /// Buttons: 1 left, 2 middle, 4 right, 128 back, 256 forward is not in a
     /// byte, so bit 7 is back alone. Wheel bits are left to ``wheel(_:at:)``.
