@@ -444,9 +444,9 @@ public enum PictureInPictureMode: String, Codable, CaseIterable, Identifiable, S
 
     public var title: String {
         switch self {
-        case .onDemand: "On Demand"
-        case .automatic: "Automatically"
-        case .off: "Off"
+        case .onDemand: String(localized: "On Demand")
+        case .automatic: String(localized: "Automatically")
+        case .off: String(localized: "Off")
         }
     }
 
@@ -469,9 +469,9 @@ public enum PictureInPictureFrameRate: String, Codable, CaseIterable, Identifiab
 
     public var title: String {
         switch self {
-        case .fifteen: "15 fps"
-        case .thirty: "30 fps"
-        case .full: "Full"
+        case .fifteen: String(localized: "15 fps")
+        case .thirty: String(localized: "30 fps")
+        case .full: String(localized: "Full", comment: "A frame rate: every picture, as it comes.")
         }
     }
 

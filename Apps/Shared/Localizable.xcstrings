@@ -389,6 +389,16 @@
         }
       }
     },
+    "15 fps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 fps"
+          }
+        }
+      }
+    },
     "30 fps" : {
       "localizations" : {
         "zh-Hans" : {
@@ -730,6 +740,16 @@
       }
     },
     "Automatic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        }
+      }
+    },
+    "Automatically" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2291,6 +2311,17 @@
         }
       }
     },
+    "Full" : {
+      "comment" : "A frame rate: every picture, as it comes.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全速"
+          }
+        }
+      }
+    },
     "Full Quality" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2826,6 +2857,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "让视频与声音保持同步"
+          }
+        }
+      }
+    },
+    "Keep the screen in view while you use other apps. On Demand adds a button to a session's controls. Automatically does it whenever you leave the app during a session: more convenient, but it uses more battery." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用其他App时也能看到屏幕。“按需”会在会话的控制栏中添加一个按钮。“自动”会在会话期间每当你离开App时自动这样做：更方便，但更耗电。"
           }
         }
       }
@@ -3754,6 +3795,16 @@
         }
       }
     },
+    "On Demand" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按需"
+          }
+        }
+      }
+    },
     "On the External Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4240,6 +4291,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画面"
+          }
+        }
+      }
+    },
+    "Picture in Picture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画中画"
           }
         }
       }

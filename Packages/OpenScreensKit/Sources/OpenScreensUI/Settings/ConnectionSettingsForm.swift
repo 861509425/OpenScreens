@@ -153,11 +153,9 @@ struct ConnectionSettingsForm: View {
             Text("Picture in Picture")
         } footer: {
             // Every choice at once: the difference between them is the point.
-            Text(Self.modesFooter)
+            Text("Keep the screen in view while you use other apps. On Demand adds a button to a session's controls. Automatically does it whenever you leave the app during a session: more convenient, but it uses more battery.")
         }
     }
-
-    private static let modesFooter = "Keep the screen in view while you use other apps. On Demand adds a button to a session's controls. Automatically does it whenever you leave the app during a session: more convenient, but it uses more battery."
     #endif
 
     private var soundSection: some View {
