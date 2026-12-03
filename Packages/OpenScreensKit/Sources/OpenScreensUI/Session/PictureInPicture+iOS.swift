@@ -8,14 +8,18 @@ import UIKit
 /// Shows a session's remote screen in Picture in Picture, so it can be kept
 /// an eye on from another app.
 ///
-/// The system's floating window shows a sample-buffer layer, and the remote
-/// screen is drawn into it from the same picture screenshots are taken of:
-/// in Standard and in High Performance alike, with every display that is
-/// shown, scaled down to the window's size, and at the rate the settings
-/// ask for. Asked for from a button, it is drawn only while the window is
-/// up. To come up by itself on the way out of the app, the window needs a
-/// picture already there, so the layer is then kept up to date about once a
-/// second for as long as the session is on screen.
+/// The system's floating window shows a sample-buffer layer, and the layer
+/// is given the pictures the session shows on its own screen, as they are,
+/// by a ``PictureInPictureFeed``: nothing is copied or drawn on the way, and
+/// the layer scales them to the window. With two displays, the window shows
+/// the first.
+///
+/// The window takes those pictures at the rate the settings ask for, and
+/// only as they come: a still screen gives it nothing to do. Asked for from
+/// a button, it is given pictures only while it is up. To come up by itself
+/// on the way out of the app, the window needs a picture already there, so
+/// the layer is then given one a second for as long as the session is on
+/// screen.
 @MainActor @Observable
 final class PictureInPicture: NSObject {
     /// Whether this device can show Picture in Picture at all.
@@ -28,7 +32,9 @@ final class PictureInPicture: NSObject {
     private(set) var isActive = false
 
     /// How often the window is drawn.
-    @ObservationIgnored var frameRate = PictureInPictureFrameRate.fifteen
+    @ObservationIgnored var frameRate = PictureInPictureFrameRate.fifteen {
+        didSet { followFrames() }
+    }
 
     /// Whether leaving the app during the session takes the screen along.
     @ObservationIgnored var startsAutomatically = false {
@@ -44,27 +50,26 @@ final class PictureInPicture: NSObject {
 
     @ObservationIgnored private weak var session: RemoteSession?
     @ObservationIgnored private var controller: AVPictureInPictureController?
-    @ObservationIgnored private var frames: Task<Void, Never>?
-    @ObservationIgnored private var pool: CVPixelBufferPool?
-    @ObservationIgnored private var poolSize = CGSize.zero
-    @ObservationIgnored private var lastImage: CGImage?
-    /// The High Performance frames counted at the last picture drawn.
-    @ObservationIgnored private var lastVideoFrames: [[UInt32: UInt64]]?
+    @ObservationIgnored private var feed: PictureInPictureFeed?
+    /// The last two pictures given to the layer. The system reads a surface
+    /// for a short while after the next one has replaced it, and a surface
+    /// let go of could be written again before then.
+    @ObservationIgnored private var given: [CVPixelBuffer] = []
     /// Whether the session is on screen and connected.
     @ObservationIgnored private var isPrepared = false
-    /// When the session came on screen, on the clock frames are stamped
-    /// with: where the window's time range starts.
+    /// When the session came on screen, on the host's clock: where the
+    /// window's time range starts.
     @ObservationIgnored nonisolated(unsafe) private var liveSince = CMTime.invalid
 
-    /// How often to look for a new picture at the full rate: as often as
-    /// the screen here can show one.
-    private static let fullRateInterval: Duration = .milliseconds(16)
-    /// A frame a second behind the session, for the window to open on.
-    private static let standbyFrameInterval: Duration = .seconds(1)
+    /// A picture a second, for the window to open on.
+    private static let standbyInterval: TimeInterval = 1
 
     init(session: RemoteSession) {
         self.session = session
         super.init()
+        feed = PictureInPictureFeed(session: session) { [weak self] picture in
+            self?.show(picture)
+        }
         layer.videoGravity = .resizeAspect
         guard Self.isSupported else { return }
         let source = AVPictureInPictureController.ContentSource(
@@ -90,8 +95,7 @@ final class PictureInPicture: NSObject {
         stop()
         isPrepared = false
         followFrames()
-        lastImage = nil
-        lastVideoFrames = nil
+        given = []
         liveSince = .invalid
         layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
     }
@@ -109,7 +113,6 @@ final class PictureInPicture: NSObject {
         isActive = true
         prepare()
         followFrames()
-        presentFrame()
         Task {
             // The window can only come up once the layer has a picture to
             // show, which takes a moment after the first frame.
@@ -138,93 +141,45 @@ final class PictureInPicture: NSObject {
 
     // MARK: Frames
 
-    /// Draws while the window is up, and a frame a second while it may
-    /// come up by itself; otherwise not at all.
+    /// How far apart the window is given pictures, in seconds: at the rate
+    /// the settings ask for while it is up, a second apart while it may come
+    /// up by itself, and nil, none at all, otherwise.
+    private var pictureInterval: TimeInterval? {
+        guard isPrepared else { return nil }
+        if isActive {
+            return frameRate.framesPerSecond.map { 1 / TimeInterval($0) } ?? 0
+        }
+        return startsAutomatically ? Self.standbyInterval : nil
+    }
+
+    /// Gives the window pictures at the interval wanted now, or none.
     private func followFrames() {
-        let draws = isPrepared && (isActive || startsAutomatically)
-        guard draws != (frames != nil) else { return }
-        guard draws else {
-            frames?.cancel()
-            frames = nil
-            return
+        let interval = pictureInterval
+        if interval != nil, feed?.interval == nil {
+            // The app goes on running behind the window only while it is
+            // playing; mixing leaves whatever else is playing alone.
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
         }
-        // The app goes on running behind the window only while it is
-        // playing; mixing leaves whatever else is playing alone.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        frames = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                presentFrame()
-                try? await Task.sleep(for: isActive ? frameInterval : Self.standbyFrameInterval)
-            }
-        }
+        feed?.interval = interval
     }
 
-    private var frameInterval: Duration {
-        frameRate.framesPerSecond.map { .seconds(1) / $0 } ?? Self.fullRateInterval
-    }
-
-    private func presentFrame() {
-        guard let session else { return }
-        // A High Performance picture is a new image every time it is asked
-        // for, and costly to make: ask only once a new frame has come in.
-        if session.engine.isHighPerformanceMode {
-            let frames = session.engine.videoSourceFrames.snapshot()
-            guard frames != lastVideoFrames else { return }
-            lastVideoFrames = frames
-        }
-        guard let image = session.screenshot() else { return }
-        // A Standard screen that has not changed is the same image.
-        guard image !== lastImage else { return }
-        lastImage = image
-        guard let size = PictureInPictureFrame.pixelSize(
-                for: CGSize(width: image.width, height: image.height)),
-              let buffer = pixelBuffer(drawing: image, at: size),
-              let sample = Self.sampleBuffer(for: buffer) else { return }
+    private func show(_ picture: CVPixelBuffer) {
+        guard let sample = Self.sampleBuffer(for: picture) else { return }
         let renderer = layer.sampleBufferRenderer
         if renderer.status == .failed {
             renderer.flush()
         }
         renderer.enqueue(sample)
-    }
-
-    private func pixelBuffer(drawing image: CGImage, at size: CGSize) -> CVPixelBuffer? {
-        if pool == nil || poolSize != size {
-            pool = nil
-            let attributes: [String: Any] = [
-                kCVPixelBufferWidthKey as String: Int(size.width),
-                kCVPixelBufferHeightKey as String: Int(size.height),
-                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-                kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any],
-                kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
-            ]
-            CVPixelBufferPoolCreate(nil, nil, attributes as CFDictionary, &pool)
-            poolSize = size
-        }
-        guard let pool else { return nil }
-        var buffer: CVPixelBuffer?
-        CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
-        guard let buffer else { return nil }
-
-        CVPixelBufferLockBaseAddress(buffer, [])
-        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-        guard let context = CGContext(
-            data: CVPixelBufferGetBaseAddress(buffer),
-            width: Int(size.width), height: Int(size.height),
-            bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
-            space: image.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
-        else { return nil }
-        context.interpolationQuality = .medium
-        context.draw(image, in: CGRect(origin: .zero, size: size))
-        return buffer
+        given = [given.last, picture].compactMap { $0 }
     }
 
     private nonisolated static var now: CMTime {
         CMClockGetTime(CMClockGetHostTimeClock())
     }
 
+    /// The picture wrapped for the layer, as the engine wraps its own: no
+    /// pixel is copied, and it is shown as it arrives.
     private static func sampleBuffer(for buffer: CVPixelBuffer) -> CMSampleBuffer? {
         var format: CMVideoFormatDescription?
         CMVideoFormatDescriptionCreateForImageBuffer(
@@ -232,7 +187,7 @@ final class PictureInPicture: NSObject {
         guard let format else { return nil }
         var timing = CMSampleTimingInfo(
             duration: .invalid,
-            presentationTimeStamp: now,
+            presentationTimeStamp: .invalid,
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
         CMSampleBufferCreateReadyWithImageBuffer(
