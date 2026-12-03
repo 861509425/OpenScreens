@@ -276,8 +276,10 @@ public final class RemoteSession: Identifiable {
             if let failureMessage { return .failed(failureMessage) }
             if isStarting { return .connecting }
             if engine.endedByRemoteUser {
-                // Shown as a failure so the way back in is a deliberate one.
-                return .failed(String(localized: "The session was ended from the other computer."))
+                // Shown as a failure so the way back in is a deliberate one,
+                // with the reason when the computer gave one.
+                return .failed(engine.remoteEndReason
+                    ?? String(localized: "The session was ended from the other computer."))
             }
             return .ended
         case .failed(let message):
@@ -305,6 +307,16 @@ public final class RemoteSession: Identifiable {
         case .standard: return .standard
         case .fullQuality: return .fullQuality
         }
+    }
+
+    /// What the connection is called where its mode is shown: the quality
+    /// mode it runs in, or Remote Desktop, which has no modes.
+    public var modeTitle: String {
+        computer.remoteProtocol == .rdp ? String(localized: "Remote Desktop") : activeQuality.title
+    }
+
+    public var modeSymbolName: String {
+        computer.remoteProtocol == .rdp ? "pc" : activeQuality.symbolName
     }
 
     /// Why the session is not running in the mode that was asked for.
@@ -514,7 +526,7 @@ public final class RemoteSession: Identifiable {
         guard !hasEnded, engine.connectionState.canConnect, connectTask == nil else { return }
         wasStarted = true
         failureMessage = nil
-        if let quickCredentials, !computer.kind.isApple || quickCredentials.username != nil {
+        if let quickCredentials, !computer.signsInWithAccount || quickCredentials.username != nil {
             connect(username: quickCredentials.username, password: quickCredentials.password, remember: false)
             return
         }
@@ -526,13 +538,14 @@ public final class RemoteSession: Identifiable {
         } catch {
             credentialPrompt = CredentialPrompt(
                 message: String(localized: "The saved password could not be read from the keychain. \(error.localizedDescription)"),
-                username: username, asksForUsername: computer.kind.isApple)
+                username: username, asksForUsername: computer.signsInWithAccount)
             return
         }
 
-        // A Mac always signs in with an account, so there is no point dialing
-        // without one. Other servers may accept a connection with no password.
-        if computer.kind.isApple, username.isEmpty || saved == nil {
+        // A Mac and Windows always sign in with an account, so there is no
+        // point dialing without one. Other servers may accept a connection
+        // with no password.
+        if computer.signsInWithAccount, username.isEmpty || saved == nil {
             credentialPrompt = CredentialPrompt(
                 message: nil, username: username, asksForUsername: true)
             return
@@ -654,7 +667,7 @@ public final class RemoteSession: Identifiable {
                     self.credentialPrompt = CredentialPrompt(
                         message: needsUsername ? nil : Self.authenticationMessage(reason),
                         username: username ?? "",
-                        asksForUsername: self.computer.kind.isApple || username != nil || needsUsername)
+                        asksForUsername: self.computer.signsInWithAccount || username != nil || needsUsername)
                 }
             } catch {
                 if let tunnelError = tunnelFailure.take() {
@@ -1131,6 +1144,8 @@ public final class RemoteSession: Identifiable {
         // VNC server is simply asked for another size.
         let resizesInPlace = !computer.kind.isApple
         let needsReconnect = newSettings.quality != old.quality
+            // The Remote Desktop driver is told how keys go when it starts.
+            || (computer.remoteProtocol == .rdp && newSettings.keyboardInput != old.keyboardInput)
             || (newSettings.resolution != old.resolution && !resizesInPlace)
             || newSettings.displays != old.displays
             || newSettings.colorDepth != old.colorDepth
@@ -1520,7 +1535,10 @@ public final class RemoteSession: Identifiable {
         }
         let configuration = HardwareKeyboard.Configuration(
             remoteIsMac: remoteIsMac,
-            takesKeyCodes: engine.serverTakesKeyCodes,
+            // Remote Desktop takes keys by their place as readily as a Mac,
+            // and wants the place of every key a shortcut is made with.
+            takesKeyCodes: engine.serverTakesKeyCodes || computer.remoteProtocol == .rdp,
+            attachesKeyCodes: computer.remoteProtocol == .rdp,
             mode: settings.keyboardInput,
             convention: modifierConvention)
         if keyboard.configuration != configuration {
@@ -1894,6 +1912,20 @@ public final class RemoteSession: Identifiable {
         configuration.virtualDisplayName = "OpenScreens Display"
         configuration.matchClientMinimumPointSize = minimumDesktopSize(
             for: computer, settings: computer.settings)
+        if computer.remoteProtocol == .rdp {
+            // The session runs over Remote Desktop. A desktop that follows
+            // the window is asked for the way a VNC server's is, and the
+            // picture and pointer come as they are: there is nothing to
+            // choose about either.
+            configuration.displaySizingMode = .remoteDisplay
+            configuration.enableRemoteAudio = false
+            configuration.cursorRendering = .client
+            configuration.foreignSession = RDPSessionDriver.factory(options: RDPSessionOptions(
+                clientName: RDPClientIdentity.name,
+                keyboardLayout: RDPClientIdentity.keyboardLayout,
+                keysByPosition: settings.keyboardInput == .keystrokes,
+                clipboard: true))
+        }
         return configuration
     }
 
