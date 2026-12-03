@@ -3,6 +3,29 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.5.0
+
+- **Windows, over Remote Desktop.** OpenScreens now speaks Remote Desktop,
+  the protocol built into Windows, beside VNC, so a Windows PC needs
+  nothing installed on it. A Windows PC added to the library starts with
+  **Connect With** set to Remote Desktop, a Windows device in your
+  tailnet is offered that way, and in Quick Connect an `rdp://` address or
+  one with port 3389 is one. Sign-in is with Network Level Authentication,
+  as Windows asks, and the certificate the PC made for itself is shown the
+  first time, as an SSH key is. The picture comes without loss and the
+  pointer with its own shape and shadow; the desktop is made the size of
+  the window, phone or tablet, and again whenever that changes; text
+  copied on either side can be pasted on the other. What the keyboard
+  types arrives as typed whatever the PC's keyboard layout, and shortcuts
+  with Ctrl, Alt or the Windows key are keys; **Key Positions** sends every
+  key by its place instead. Tested against Windows 11 from the Mac, iPhone
+  and iPad apps. Not there yet: sound, a second display, files, and
+  servers that want Remote Desktop licensing, a gateway or a broker.
+- **A session ended on purpose at the other end says why, and stays
+  ended.** Over Remote Desktop, signing out of Windows or another device
+  taking the session over is shown as that, and the app no longer
+  connects again by itself.
+
 ## 1.4.1
 
 - **In Simplified Chinese.** The apps follow the system's language, and
