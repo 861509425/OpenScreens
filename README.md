@@ -6,23 +6,98 @@
 
 **Remote desktop for Mac, iPhone and iPad. Free and open source.**
 
-Control a Mac the way Apple's own Screen Sharing does — High Performance mode,
-sound and a desktop that resizes to fit included — a Windows PC over Remote
-Desktop with nothing to install on it, and Linux and Raspberry Pi computers
-through VNC. Measured on the glass, it puts more of a Mac's frames on your
-screen than Apple's own app does.
+Control a Mac the way Apple's own Screen Sharing does, High Performance and sound included.<br>
+From an iPhone, an iPad or another Mac. Windows too, over Remote Desktop, and Linux over VNC.<br>
+No account, no subscription, and nothing of this project's between you and your computer.
 
 [![CI](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml/badge.svg)](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/burakgon/OpenScreens?label=download)](https://github.com/burakgon/OpenScreens/releases/latest)
+[![Stars](https://img.shields.io/github/stars/burakgon/OpenScreens?style=flat&label=stars&color=dfb317)](https://github.com/burakgon/OpenScreens/stargazers)
 ![Runs on](https://img.shields.io/badge/runs%20on-macOS%2026%20%C2%B7%20iOS%2026%20%C2%B7%20iPadOS%2026-black)
-![Controls](https://img.shields.io/badge/controls-Mac%20%C2%B7%20Linux%20%C2%B7%20Windows%20%C2%B7%20Raspberry%20Pi-2ea043)
+![Controls](https://img.shields.io/badge/controls-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Raspberry%20Pi-2ea043)
 ![Languages](https://img.shields.io/badge/in-English%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-8250df)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-<img src="docs/images/hero.png" alt="OpenScreens on Mac and iPhone" width="900">
+**[Download](#install)** · **[What it does](#what-it-does)** ·
+**[Getting started](#getting-started)** · **[How fast it is](#how-fast-it-is)** ·
+**[Build it](#building-from-source)** · **[Questions](#questions-people-ask)**
+
+<img src="docs/images/hero.png" alt="A Mac's desktop in an OpenScreens window on another Mac, and a second Mac's desktop on an iPhone" width="900">
 
 </div>
+
+- **High Performance, from a phone.** HEVC video at up to 60 frames a
+  second, with the Mac's sound, on a desktop made for the screen in your
+  hand. Apple makes no Screen Sharing app for iPhone or iPad.
+- **Smoother than Apple's own app.** Mac to Mac in Standard mode, 95 to 99%
+  of the frames a Mac draws reach your screen, against 84 to 94% with
+  Apple's Screen Sharing: [measured on the glass](#how-fast-it-is).
+- **A Mac's trackpad, on the glass.** New in 1.6: a pinch, a turn and a
+  three-finger tap reach the Mac as its own pinch to zoom, rotate and Look
+  Up. [How](#a-macs-trackpad-on-the-glass).
+- **Windows, with nothing to install.** Remote Desktop as Windows itself
+  speaks it: signed in with Network Level Authentication, and every pixel
+  as Windows drew it. [More](#windows-with-nothing-to-install-on-it).
+- **A folding iPhone is a laptop.** Stand an iPhone Duo up half open: the
+  desktop above the fold, a MacBook's keyboard and trackpad below it.
+  [See it](#an-iphone-duo-stood-up-is-a-laptop).
+- **Nothing in between.** MIT licensed. No account, no analytics, and no
+  server of this project's. Tailscale, SSH tunnels and an SFTP file browser
+  are built in.
+
+## Install
+
+| Runs on | How to get it |
+|---|---|
+| **Mac**<br><sub>macOS 26 or later</sub> | **[Download the disk image](https://github.com/burakgon/OpenScreens/releases/latest)**, open it and drag OpenScreens to Applications. Signed with a Developer ID and notarised by Apple. |
+| **iPhone&nbsp;and&nbsp;iPad**<br><sub>iOS and iPadOS 26 or later</sub> | Not on the App Store yet. Until the TestFlight beta opens, [build it yourself](#building-from-source), which needs a Mac with Xcode and nothing else. One app for iPhone, iPad and the folding iPhone Duo. |
+| **Linux**,&nbsp;a&nbsp;preview<br><sub>GTK 4.12 or later</sub> | Download `OpenScreens-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/burakgon/OpenScreens/releases/latest), unpack it and run `./openscreens`, or `./install.sh` to add it to your applications. It does Remote Desktop to Windows PCs; VNC and Macs are not in it yet. [Its own page](Apps/Linux/README.md) says more. |
+
+The Mac app keeps itself up to date from then on. A new version is announced
+at the top of the library with what is in it, and one click downloads it,
+checks it against the project's signing key, installs it and opens the app
+again. The app looks for one once a day, at this project's releases on
+GitHub and nowhere else; **Settings › Updates** turns that off.
+
+Then turn on Screen Sharing on the Mac you want to control and pick it from
+**Nearby**: [getting started](#getting-started) is three short paragraphs.
+
+## A Mac's trackpad, on the glass
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/trackpad-dark.svg">
+  <img src="docs/images/trackpad-light.svg" width="900" alt="The trackpad's gestures. One finger moves the pointer, a tap clicks and a tap and a half drags. Two fingers scroll and coast when let go, and a tap with them is a right-click. A pinch zooms a photo, a map or a page around the pointer, a turn rotates what is under the pointer, and three fingers tapped look up the word under the pointer: these reach the Mac as its own gestures. Three or four fingers swiped are Mission Control, App Exposé and the next Space, sent as their keys.">
+</picture>
+
+Pull the trackpad out under the picture, stand an iPhone Duo up as a laptop,
+or plug a display into the phone, and what is under your fingers is a Mac's
+trackpad.
+
+- **A pinch is the Mac's own pinch to zoom**, and two fingers turning are
+  its own rotate, sent the way Apple's Screen Sharing sends them instead of
+  as ⌘+ and ⌘− a step at a time. A photo, a map or a page zooms around the
+  pointer, as far as the fingers spread. A three-finger tap is the Mac's
+  own Look Up.
+- **A gesture stays what it started as.** Every finger is read in one
+  place, as a trackpad reads them: two fingers that start a scroll keep
+  scrolling however far they drift apart, the finger that leaves the glass
+  last moves nothing, and a scroll let go while moving coasts to a stop.
+- **On the picture itself, two fingers decide once** between scrolling the
+  Mac and zooming the picture, by whichever their movement is mostly made
+  of.
+- Mission Control, App Exposé and Spaces have no message of their own in
+  Screen Sharing, and are sent as the keys for them.
+
+<sub>Checked by sending the gestures to a Mac with macOS 27.2. A window
+there that writes down what it is handed got every pinch, turn and Look Up,
+with its phases and amounts; a picture in Preview zoomed two and a half
+times around the pointer for fingers spread that far; a word in TextEdit
+was looked up. How the trackpad reads fingers is tested with touches as
+the system reports them, and has not been tried on a phone in the hand
+yet. Neither has the trackpad of an iPad's Magic Keyboard, whose pinch and
+turn go to the Mac the same way, nor a Mac with another version of
+macOS.</sub>
 
 <a id="how-fast-it-is"></a>
 
@@ -48,13 +123,9 @@ screen than Apple's own app does.
   was not grey more vivid than it is. It is now within 2 of 255 of what the
   screen itself shows.
 - **A lost packet no longer stops the picture.** A Mac never sends one
-  again, and the Mac app's hardware decoder gave up on every picture after
-  it: one packet lost on Wi-Fi and High Performance did not move again.
-  The picture before a lost one now stands in for it, in the iPhone and
-  iPad app too, and the pictures after it are not held up. With one packet
-  in 500 lost on purpose, 45 to 46 of the Mac's 50 pictures a second go to
-  the screen; 1.5.2 showed none, and 1.5.3 35, in clumps. At that rate of
-  loss, what moves on the screen is damaged until the Mac redraws it.
+  again. The picture before a lost one stands in for it, and the pictures
+  after it are not held up:
+  [what that mends, and what it does not](docs/PERFORMANCE.md#a-network-that-loses-packets).
 
 Measured on the glass: a program reads, off the display itself, which of
 the other screen's frames a session showed, and how many refreshes late. A
@@ -68,9 +139,11 @@ Mac mini (M4) with a display of 3440 by 1440 at 50 Hz, connected to itself:
 | **High Performance:** frames shown | 99.8% | 99.6–99.8% | not measured |
 | The app, of one processor core | 48–53% | 19–22% | |
 
-[docs/PERFORMANCE.md](docs/PERFORMANCE.md) has all of it, and what was not
-measured: packets were lost on purpose, not by a real Wi-Fi network, and
-there was no iPhone.
+Measured again with 1.6.0, High Performance showed 96 to 99% of a moving
+picture's frames over five runs, on a Mac that had other work going on as
+well. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has all of it, and what
+was not measured: these are a Mac to itself, not a network, and there was
+no iPhone.
 [The bench](scripts/glass-bench/README.md) that measured it is in the
 repository and measures any app that shows a screen in a window. If you
 measure another app with it, or another Mac,
@@ -78,7 +151,9 @@ measure another app with it, or another Mac,
 
 ## Windows, with nothing to install on it
 
-<img src="docs/images/ipad-windows-remote-desktop.png" width="760" alt="OpenScreens on an iPad, showing a Windows 11 desktop with the Start menu open">
+<p align="center">
+  <img src="docs/images/ipad-windows-remote-desktop.png" width="760" alt="OpenScreens on an iPad, showing a Windows 11 desktop with the Start menu open">
+</p>
 
 OpenScreens speaks Remote Desktop, the protocol built into Windows, beside
 VNC. Turn Remote Desktop on in the PC's settings, add the PC, and sign in
@@ -151,9 +226,10 @@ the phone is stood up.
 
 <sub>The picture is drawn from the Simulator's iPhone Duo: on its two halves
 is the phone's inner screen as OpenScreens 1.4.1 shows it, stood up half open
-and connected to the demo server; the phone around it is a model. Tried by
-its contributor on an iPhone Duo, folded, half open and stood up like a
-laptop, and with a display on the end of a cable. There, going from the
+and connected to the demo server; the phone around it is a model. That
+version was tried by its contributor on an iPhone Duo, folded, half open
+and stood up like a laptop, and with a display on the end of a cable; the
+trackpad as 1.6.0 reads it has not been tried on one yet. There, going from the
 inner screen to the outer one with a display attached closed the app once,
 which has not been seen again or explained; in the Simulator's iPhone Duo,
 shut and opened again six times with its external screen attached, it went
@@ -176,6 +252,25 @@ a session runs on in the background only while its window is up.
 
 <sub>An iPad in the Simulator, with the demo server's drawn desktop in the
 window.</sub>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/mac-library.png" width="49%" alt="The library on the Mac, as a grid of screen previews">
+  <img src="docs/images/mac-nearby.png" width="49%" alt="Computers found on the local network">
+</p>
+<p align="center">
+  <img src="docs/images/ios-library.png" width="24%" alt="The library on iPhone">&nbsp;&nbsp;
+  <img src="docs/images/ios-nearby.png" width="24%" alt="Nearby computers on iPhone">&nbsp;&nbsp;
+  <img src="docs/images/ios-session.png" width="24%" alt="A session on iPhone, with the controls on glass">
+</p>
+<p align="center">
+  <img src="docs/images/ios-duo-laptop.png" width="34%" alt="The inner screen of an iPhone Duo stood up half open: the desktop above the fold, a keyboard and trackpad below it">
+</p>
+
+<sub>The computers are invented and the desktops are drawn by the demo server
+that comes with the project, so nobody's real screen is on show. The last
+is the inner screen of the Simulator's iPhone Duo, stood up half open.</sub>
 
 ## What it controls
 
@@ -217,8 +312,9 @@ to the same Macs. What OpenScreens adds:
   mode, OpenScreens puts 95 to 99% of the frames the other screen draws on
   the glass and Screen Sharing 84 to 94%, at the same delay:
   [how fast it is](#smoother-than-apples-own-screen-sharing).
-- **A folding iPhone made a laptop**, and **Picture in Picture** on iPhone
-  and iPad: [above](#an-iphone-duo-stood-up-is-a-laptop).
+- **A Mac's trackpad on the glass**, **a folding iPhone made a laptop**,
+  and **Picture in Picture** on iPhone and iPad:
+  [above](#a-macs-trackpad-on-the-glass).
 
 ## What it does
 
@@ -251,11 +347,12 @@ to the same Macs. What OpenScreens adds:
   a trackpad. Two-finger scrolling with momentum, pinch to zoom, right-click
   and drag gestures, a key bar for modifiers, arrows and function keys, and
   full support for hardware keyboards, trackpads, mice and Apple Pencil.
-- **A Mac's trackpad gestures, as a Mac's.** On the trackpad deck, a pinch,
-  a turn and a three-finger tap reach the Mac as its own pinch to zoom,
-  rotate and Look Up, the way Apple's Screen Sharing sends them: a picture
-  in Preview zooms around the pointer as far as the fingers spread. An
-  iPad's Magic Keyboard trackpad pinches and turns on the Mac the same way.
+- **A Mac's trackpad gestures, as a Mac's.** On the trackpad under the
+  picture, a pinch, a turn and a three-finger tap reach the Mac as its own
+  pinch to zoom, rotate and Look Up:
+  [above](#a-macs-trackpad-on-the-glass). The pinch and the turn of an
+  iPad's Magic Keyboard trackpad are sent the same way, which has not been
+  tried on an iPad yet.
 - The picture has the screen to itself. The controls stand beside it where
   the screen has a strip to spare — the cover display of an iPhone Duo, any
   iPhone on its side — and elsewhere go away to a small handle the moment
@@ -268,7 +365,9 @@ to the same Macs. What OpenScreens adds:
 
 - **Nearby** finds the computers on your network that offer screen sharing.
 - **Tailscale** lists the computers in your tailnet, so they are one tap away
-  from anywhere.
+  from anywhere. On the same network as the computer, pick it from Nearby
+  instead: a session to a Tailscale address goes through Tailscale even at
+  home, and the statistics say when one does.
 - **SSH tunnels** carry the whole connection inside SSH, with a password or a
   key. A server's key is shown before it is trusted, and a changed key stops
   the connection.
@@ -297,8 +396,9 @@ to the same Macs. What OpenScreens adds:
 - **Files.** Browse the computer's folders and copy files and whole folders
   in either direction, over SFTP, with nothing to install on the other end
   beyond Remote Login or an SSH server.
-- Live statistics: mode, size, frame rate, bitrate, loss, and how the
-  connection is protected.
+- Live statistics: mode, size, frame rate, bitrate, loss, whether the
+  picture is decoded in hardware, how the connection is protected, and
+  whether it goes through Tailscale.
 - **Picture in Picture** on iPhone and iPad, so a session goes on in a
   corner while you use another app: [above](#picture-in-picture).
 
@@ -322,67 +422,6 @@ to the same Macs. What OpenScreens adds:
   is open by then, you are asked before the app closes.
 - **What is new, after an update.** On Mac, iPhone and iPad the first launch
   after an update says what changed.
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/images/mac-library.png" width="49%" alt="The library on the Mac, as a grid of screen previews">
-  <img src="docs/images/mac-nearby.png" width="49%" alt="Computers found on the local network">
-</p>
-<p align="center">
-  <img src="docs/images/ios-library.png" width="24%" alt="The library on iPhone">
-  <img src="docs/images/ios-nearby.png" width="24%" alt="Nearby computers on iPhone">
-  <img src="docs/images/ios-session.png" width="24%" alt="A session on iPhone, with the controls on glass">
-</p>
-<p align="center">
-  <img src="docs/images/ios-duo-laptop.png" width="34%" alt="The inner screen of an iPhone Duo stood up half open: the desktop above the fold, a keyboard and trackpad below it">
-</p>
-
-<sub>The computers are invented and the desktops are drawn by the demo server
-that comes with the project, so nobody's real screen is on show. The last
-is the inner screen of the Simulator's iPhone Duo, stood up half open.</sub>
-
-<p align="center">
-  <img src="docs/images/mac-update-notice.png" width="49%" alt="A new version of the Mac app, announced above the library">
-  <img src="docs/images/mac-update.png" width="49%" alt="What is in the new version, with the button that downloads and installs it">
-</p>
-
-<sub>An update as the Mac app shows it. Taken on a build made under an older
-version number, which is how updating was tried before any released version
-could do it.</sub>
-
-<p align="center">
-  <img src="docs/images/icon-appearances.png" width="620" alt="The app icon in its light, dark, tinted and clear appearances">
-</p>
-
-<sub>The icon is the system's to draw: light, dark, tinted or clear, as the
-Mac or iPhone is set.</sub>
-
-## Install
-
-**Mac** — download the disk image from the latest
-[release](https://github.com/burakgon/OpenScreens/releases/latest), open it
-and drag OpenScreens to Applications. The app is signed with a Developer ID
-and notarised by Apple. Requires macOS 26 or later.
-
-From then on it keeps itself up to date. A new version is announced at the
-top of the library with what is in it, and one click downloads it, checks
-it against the project's signing key, installs it and opens the app again.
-The app looks for one once a day, at this project's releases on GitHub and
-nowhere else; **Settings › Updates** turns that off.
-
-**iPhone and iPad** — not on the App Store yet. Until the TestFlight beta
-opens, [build it yourself](#building-from-source). Requires iOS or iPadOS 26
-or later. The same app runs on iPhone, on the folding iPhone Duo and on iPad.
-
-**Linux** — a preview: Remote Desktop to Windows PCs, in a GTK 4 window, from
-the same client code as the other apps. Download
-`OpenScreens-<version>-linux-x86_64.tar.gz` from the latest
-[release](https://github.com/burakgon/OpenScreens/releases/latest), unpack
-it and run `./openscreens`, or `./install.sh` to add it to your
-applications. Requires GTK 4.12 or later (Ubuntu 24.04, Debian 13, Fedora
-39, Arch). VNC and Macs are not in it yet; [its own
-page](Apps/Linux/README.md) says what it does.
 
 ## Getting started
 
@@ -590,13 +629,16 @@ is measured.
 **Does it work with Windows and Linux?** It controls them: Windows over
 Remote Desktop, built into it, and Linux through a VNC server:
 [how](#windows-linux-and-raspberry-pi). The app itself runs on Mac, iPhone
-and iPad.
+and iPad, and on Linux as a preview.
 
-**Will there be a version for Windows, Linux or Android?** Not as things
-stand. The interface is SwiftUI and the picture is decoded with Apple's
-video frameworks, so another platform would be another app. If you want
-one, [say which](https://github.com/burakgon/OpenScreens/issues/3): that is
-how it gets decided.
+**Will there be a version for Windows, Linux or Android?** Linux has a
+start: [a preview](Apps/Linux/README.md) that connects to Windows PCs over
+Remote Desktop, built from the same client code as the other apps. VNC and
+Macs are not in it yet. Windows and Android have nothing so far: the
+interface is SwiftUI and the picture is decoded with Apple's video
+frameworks, so each would be another app. If you want one,
+[say which](https://github.com/burakgon/OpenScreens/issues/3): that is how
+it gets decided.
 
 **How does High Performance mode hold up on a slow connection?** The remote
 Mac lowers the bitrate and then the resolution as the connection gets

@@ -80,6 +80,16 @@ picture now goes to the screen as the decoder made it. The rest is what is
 done for each packet, of which a moving picture is some two thousand a
 second: checking and deciphering one took 2.03 µs and takes 0.83.
 
+**Measured again with 1.6.0**, in December 2026, with a moving picture, on
+a Mac that had other work going on as well (a load average of about 3): of
+five runs, four showed 98.9 to 99.2% of the frames and one 96.1%. In runs
+made while that Mac was also building the app, 88 to 95% were shown.
+Nothing has changed since 1.4.0 in how a picture is shown. A picture that
+lands on the edge of a refresh shares it with the next one and is never
+seen, and how near the edge pictures land moves with what else the Mac is
+doing: the pictures of this desktop left the Mac's own encoder up to 5 ms
+early or late.
+
 A desktop of more than 4K comes as four bands, which are stitched into one
 picture. That could be measured only by asking this desktop to be sent that
 way: the app's 59 to 69% of a core became 32 to 41%, with the same frames
