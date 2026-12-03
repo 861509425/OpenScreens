@@ -8,7 +8,8 @@
 
 Control a Mac the way Apple's own Screen Sharing does — High Performance mode,
 sound and a desktop that resizes to fit included — and Linux, Windows and
-Raspberry Pi computers through VNC.
+Raspberry Pi computers through VNC. Measured on the glass, it puts more of a
+Mac's frames on your screen than Apple's own app does.
 
 [![CI](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml/badge.svg)](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/burakgon/OpenScreens?label=download)](https://github.com/burakgon/OpenScreens/releases/latest)
@@ -20,6 +21,49 @@ Raspberry Pi computers through VNC.
 <img src="docs/images/hero.png" alt="OpenScreens on Mac and iPhone" width="900">
 
 </div>
+
+<a id="how-fast-it-is"></a>
+
+## Smoother than Apple's own Screen Sharing
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-dark.svg">
+  <img src="docs/images/speed-light.svg" width="900" alt="Frames on your screen in Standard mode: OpenScreens 1.4.0 shows 96 to 99% of a Mac's frames with a still desktop, 95 to 97% while scrolling and 98 to 99% with a moving picture; Apple's Screen Sharing 84 to 90, 91 to 94 and 87 to 90%; OpenScreens 1.3.0 59 to 61, 84 to 86 and 70 to 72%. The app's share of one processor core: 28 to 49% in Standard where 1.3.0 took 73 to 98%, and 19 to 22% in High Performance where it took 48 to 53%. A frame is on the screen two refreshes after the Mac drew it, and 0 to 2% of refreshes show two frames at once, against 6 to 16% for Apple's Screen Sharing.">
+</picture>
+
+- **More of what the Mac draws reaches your screen.** On the same Mac and
+  the same day, in Standard mode, OpenScreens put 95 to 99% of the frames
+  the Mac drew on the glass. Apple's Screen Sharing put 84 to 94% there.
+- **Torn pictures are all but gone.** A refresh showing the top of one
+  frame and the bottom of another: 0 to 2% of them, against 6 to 16% with
+  Screen Sharing and up to 38% in 1.3.
+- **Half the processor.** 28 to 49% of one core in Standard, where 1.3 took
+  73 to 98%, and 19 to 22% in High Performance, where it took 48 to 53%.
+- **As quick as the Mac itself.** A frame is on the glass two refreshes
+  after the Mac drew it, in both modes: as soon as that Mac shows anything
+  in a window.
+- **The Mac's own colours.** High Performance used to show everything that
+  was not grey more vivid than it is. It is now within 2 of 255 of what the
+  screen itself shows.
+
+Measured on the glass: a program reads, off the display itself, which of
+the other screen's frames a session showed, and how many refreshes late. A
+Mac mini (M4) with a display of 3440 by 1440 at 50 Hz, connected to itself:
+
+| | 1.3.0 | 1.4.0 | Apple's Screen Sharing |
+|---|---|---|---|
+| **Standard:** frames shown | 59–86% | 95–99% | 84–94% |
+| Refreshes that show two frames at once | 6–38% | 0–2% | 6–16% |
+| The app, of one processor core | 73–98% | 28–49% | |
+| **High Performance:** frames shown | 99.8% | 99.6–99.8% | not measured |
+| The app, of one processor core | 48–53% | 19–22% | |
+
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md) has all of it, and what was not
+measured: there was no network between the two ends, and no iPhone.
+[The bench](scripts/glass-bench/README.md) that measured it is in the
+repository and measures any app that shows a screen in a window. If you
+measure another app with it, or another Mac,
+[say what you got](https://github.com/burakgon/OpenScreens/issues).
 
 ## What it controls
 
@@ -54,10 +98,10 @@ to the same Macs. What OpenScreens adds:
   device through iCloud.
 - **The source.** MIT licensed. No account to make, nothing to pay for and
   no analytics.
-- **A picture that was measured.** On the same Mac, in Standard mode,
-  OpenScreens puts 95 to 99% of the frames the other screen draws on the
-  glass and Screen Sharing 84 to 94%, at the same delay:
-  [how fast it is](#how-fast-it-is).
+- **A smoother picture, and measured to be.** On the same Mac, in Standard
+  mode, OpenScreens puts 95 to 99% of the frames the other screen draws on
+  the glass and Screen Sharing 84 to 94%, at the same delay:
+  [how fast it is](#smoother-than-apples-own-screen-sharing).
 
 ## What it does
 
@@ -185,33 +229,6 @@ and the app leaves displays to the system.</sub>
   is open by then, you are asked before the app closes.
 - **What is new, after an update.** On Mac, iPhone and iPad the first launch
   after an update says what changed.
-
-## How fast it is
-
-Measured on the glass: a program reads, off the display itself, which of
-the other screen's frames a session showed, and how many refreshes late. A
-Mac mini (M4) with a display of 3440 by 1440 at 50 Hz, connected to itself:
-
-| | 1.3.0 | 1.4.0 | Apple's Screen Sharing |
-|---|---|---|---|
-| **Standard:** frames shown | 59–86% | 95–99% | 84–94% |
-| Refreshes that show two frames at once | 6–38% | 0–2% | 6–16% |
-| The app, of one processor core | 73–98% | 28–49% | |
-| **High Performance:** frames shown | 99.8% | 99.6–99.8% | not measured |
-| The app, of one processor core | 48–53% | 19–22% | |
-
-A frame is now on the glass two refreshes after the Mac drew it, in both
-modes, as it is with Screen Sharing: that is as soon as that Mac shows
-anything in a window. High Performance also shows the Mac's own colours
-now, where everything that was not grey used to come out more vivid than it
-is.
-
-[docs/PERFORMANCE.md](docs/PERFORMANCE.md) has all of it, and what was not
-measured: there was no network between the two ends, and no iPhone.
-[The bench](scripts/glass-bench/README.md) that measured it is in the
-repository and measures any app that shows a screen in a window. If you
-measure another app with it, or another Mac,
-[say what you got](https://github.com/burakgon/OpenScreens/issues).
 
 ## Screenshots
 
