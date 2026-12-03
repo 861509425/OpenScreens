@@ -360,14 +360,18 @@ extension RemoteShortcut {
     /// What a Mac does when three fingers are swiped on its own trackpad,
     /// taken from the built-in shortcuts so that the two of them cannot
     /// disagree about which keys Mission Control answers to.
+    ///
+    /// The shortcut is found by its identifier and not by its name, which is
+    /// in the user's language.
     public static func macSystemGesture(for swipe: SwipeDirection) -> RemoteShortcut? {
-        let name: String = switch swipe {
-        case .up: "Mission Control"
-        case .down: "App Exposé"
-        case .left: "Next Space"
-        case .right: "Previous Space"
+        let index = switch swipe {
+        case .up: 0x103     // Mission Control
+        case .down: 0x104   // App Exposé
+        case .left: 0x107   // Next Space
+        case .right: 0x106  // Previous Space
         }
-        return macShortcuts.first { $0.name == name }
+        let id = builtInID(index)
+        return macShortcuts.first { $0.id == id }
     }
 
     /// Shortcuts worth having one tap away for a kind of computer.
@@ -379,6 +383,14 @@ extension RemoteShortcut {
         }
     }
 
+    /// The stable identifier of a built-in shortcut, which it keeps across
+    /// launches and in every language.
+    private static func builtInID(_ index: Int) -> UUID {
+        let suffix = String(index, radix: 16, uppercase: true)
+        let padded = String(repeating: "0", count: 12 - suffix.count) + suffix
+        return UUID(uuidString: "0F5C0000-0000-4000-8000-\(padded)") ?? UUID()
+    }
+
     // Stable identifiers so a built-in shortcut keeps its identity across launches.
     private static func make(
         _ index: Int,
@@ -387,10 +399,8 @@ extension RemoteShortcut {
         _ key: RemoteKey,
         _ symbol: String
     ) -> RemoteShortcut {
-        let suffix = String(index, radix: 16, uppercase: true)
-        let padded = String(repeating: "0", count: 12 - suffix.count) + suffix
-        return RemoteShortcut(
-            id: UUID(uuidString: "0F5C0000-0000-4000-8000-\(padded)") ?? UUID(),
+        RemoteShortcut(
+            id: builtInID(index),
             name: name,
             modifiers: modifiers,
             key: key,

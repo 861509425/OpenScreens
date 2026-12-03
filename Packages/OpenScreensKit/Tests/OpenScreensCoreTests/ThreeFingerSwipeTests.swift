@@ -46,15 +46,20 @@ struct ThreeFingerSwipeTests {
     /// The four answers are the Mac's own defaults, and they are the same
     /// shortcuts the shortcut list already offers, so a swipe and a tap on
     /// the button for Mission Control cannot do two different things.
+    ///
+    /// The keys are checked as well as the name: the names are in the
+    /// user's language, and finding a shortcut by its English name found
+    /// none in Chinese.
     @Test(arguments: [
-        (SwipeDirection.up, "Mission Control"),
-        (.down, "App Exposé"),
-        (.left, "Next Space"),
-        (.right, "Previous Space"),
+        (SwipeDirection.up, "Mission Control", RemoteKey.special(.up)),
+        (.down, "App Exposé", .special(.down)),
+        (.left, "Next Space", .special(.right)),
+        (.right, "Previous Space", .special(.left)),
     ])
-    func aSwipeDoesWhatThreeFingersDoOnATrackpad(swipe: SwipeDirection, name: String) {
+    func aSwipeDoesWhatThreeFingersDoOnATrackpad(swipe: SwipeDirection, name: String, key: RemoteKey) {
         let shortcut = ThreeFingerSwipeAction.macGestures.shortcut(for: swipe, on: .mac)
         #expect(shortcut?.name == name)
+        #expect(shortcut?.key == key)
         #expect(shortcut?.modifiers == [.control])
         #expect(RemoteShortcut.builtIn(for: .mac).contains(where: { $0.id == shortcut?.id }))
     }
