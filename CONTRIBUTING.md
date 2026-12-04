@@ -88,6 +88,9 @@ scripts/release-ios.sh                          # the build for TestFlight
 ```
 
 Each script says at its top which keys it wants and where they come from.
+The Developer ID certificate does not have to be installed on the Mac that
+makes the release: `DEVELOPER_ID_P12` names it as a file, for the release
+and for the trial alike.
 The Mac release is three files, and installed copies of the app find the
 third, `appcast.xml`, on the newest release: a release published without it
 is one they never hear of.
