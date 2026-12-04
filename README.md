@@ -46,6 +46,15 @@ No account, no subscription, and nothing of this project's between you and your 
   server of this project's. Tailscale, SSH tunnels and an SFTP file browser
   are built in.
 
+<p align="center">
+  <b>OpenScreens is free, and stays free.</b> If it is useful to you, the ★ Star button at the top of this page is how other people find it.<br>
+  Made by <a href="https://github.com/burakgon">Burak Goncu</a>. Follow on
+  <a href="https://github.com/burakgon"><b>GitHub</b></a> ·
+  <a href="https://x.com/bgnceo"><b>X</b></a> ·
+  <a href="https://www.linkedin.com/in/burak-g%C3%B6nc%C3%BC-66a01086"><b>LinkedIn</b></a>
+  for what comes next.
+</p>
+
 ## Install
 
 | Runs on | How to get it |
@@ -677,6 +686,23 @@ tried and what was not.
 Bug reports, ideas and pull requests are welcome — see
 [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go through
 [SECURITY.md](SECURITY.md), not the issue tracker.
+
+## Who makes it
+
+OpenScreens is made by [Burak Goncu](https://github.com/burakgon), with
+[the people who have sent it their work](https://github.com/burakgon/OpenScreens/graphs/contributors).
+It costs nothing and asks for no account. Two things help it along:
+
+- **A star**, with the button at the top of this page. It is how a free
+  project gets found.
+- **Following along** on [GitHub](https://github.com/burakgon),
+  [X](https://x.com/bgnceo) or
+  [LinkedIn](https://www.linkedin.com/in/burak-g%C3%B6nc%C3%BC-66a01086),
+  where what comes next is said first.
+
+The app asks for the same, once it has been of use: a card at the foot of
+the library after a few sessions, at most twice, and a line in what is new
+after an update. It counts those sessions on the device and sends nothing.
 
 ## Acknowledgements
 
