@@ -1,3 +1,9 @@
+> **macOS 15.7 compatibility edition**
+>
+> This independent adaptation is based on [OpenScreens](https://github.com/burakgon/OpenScreens) by **Burak Goncu** and its contributors. It adds macOS 15.7 support for Apple silicon Macs. The original project and its MIT license remain credited below.
+>
+> The included changes have been built and tested on macOS 27. Testing on a macOS 15.7 device is still pending. The locally signed build is not notarized and does not include the entitlement required for iCloud sync.
+
 <div align="center">
 
 <img src="docs/images/icon.png" width="128" height="128" alt="OpenScreens icon">
@@ -10,10 +16,10 @@ Control a Mac the way Apple's own Screen Sharing does, High Performance and soun
 From an iPhone, an iPad or another Mac. Windows too, over Remote Desktop, and Linux over VNC.<br>
 No account, no subscription, and nothing of this project's between you and your computer.
 
-[![CI](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml/badge.svg)](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/burakgon/OpenScreens?label=download)](https://github.com/burakgon/OpenScreens/releases/latest)
+[![Upstream CI](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml/badge.svg)](https://github.com/burakgon/OpenScreens/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/861509425/OpenScreens?label=download)](https://github.com/861509425/OpenScreens/releases/latest)
 [![Stars](https://img.shields.io/github/stars/burakgon/OpenScreens?style=flat&label=stars&color=dfb317)](https://github.com/burakgon/OpenScreens/stargazers)
-![Runs on](https://img.shields.io/badge/runs%20on-macOS%2026%20%C2%B7%20iOS%2026%20%C2%B7%20iPadOS%2026-black)
+![Runs on](https://img.shields.io/badge/runs%20on-macOS%2015.7%2B%20%C2%B7%20iOS%2026%20%C2%B7%20iPadOS%2026-black)
 ![Controls](https://img.shields.io/badge/controls-Mac%20%C2%B7%20Windows%20%C2%B7%20Linux%20%C2%B7%20Raspberry%20Pi-2ea043)
 ![Languages](https://img.shields.io/badge/in-English%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-8250df)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
@@ -59,7 +65,7 @@ No account, no subscription, and nothing of this project's between you and your 
 
 | Runs on | How to get it |
 |---|---|
-| **Mac**<br><sub>macOS 26 or later</sub> | **[Download the disk image](https://github.com/burakgon/OpenScreens/releases/latest)**, open it and drag OpenScreens to Applications. Signed with a Developer ID and notarised by Apple. |
+| **Mac**<br><sub>macOS 15.7 or later</sub> | **[Download the Apple silicon compatibility build](https://github.com/861509425/OpenScreens/releases/latest)**, unzip it and drag OpenScreens to Applications. This build is locally signed and has not been notarized. |
 | **iPhone&nbsp;and&nbsp;iPad**<br><sub>iOS and iPadOS 26 or later</sub> | Not on the App Store yet. Until the TestFlight beta opens, [build it yourself](#building-from-source), which needs a Mac with Xcode and nothing else. One app for iPhone, iPad and the folding iPhone Duo. |
 | **Linux**,&nbsp;a&nbsp;preview<br><sub>GTK 4.12 or later</sub> | Download `OpenScreens-<version>-linux-x86_64.tar.gz` from the [latest release](https://github.com/burakgon/OpenScreens/releases/latest), unpack it and run `./openscreens`, or `./install.sh` to add it to your applications. It does Remote Desktop to Windows PCs; VNC and Macs are not in it yet. [Its own page](Apps/Linux/README.md) says more. |
 
@@ -538,11 +544,9 @@ these a session is.
 
 ## Building from source
 
-You need Xcode 27.2 or later on macOS 26 or later.
+To build this macOS 15.7-compatible checkout, use Xcode 27.2 or later on a Mac running macOS 26 or later. Clone this fork and run these commands from the project directory.
 
 ```sh
-git clone https://github.com/burakgon/OpenScreens.git
-cd OpenScreens
 cp Config/Signing.example.xcconfig Config/Signing.xcconfig   # then set your team
 open OpenScreens.xcodeproj
 ```

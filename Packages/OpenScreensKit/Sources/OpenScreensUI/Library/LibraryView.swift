@@ -415,8 +415,15 @@ struct LibraryActions {
     var add: (Computer?) -> Void = { _ in }
 }
 
+private struct LibraryActionsKey: EnvironmentKey {
+    static var defaultValue: LibraryActions { LibraryActions() }
+}
+
 extension EnvironmentValues {
-    @Entry var libraryActions = LibraryActions()
+    var libraryActions: LibraryActions {
+        get { self[LibraryActionsKey.self] }
+        set { self[LibraryActionsKey.self] = newValue }
+    }
 }
 
 // MARK: - Empty state
@@ -485,7 +492,7 @@ private struct EmptyLibraryView: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .buttonStyle(.glass)
+        .glassButtonStyle()
     }
 
     private var addButton: some View {
@@ -494,7 +501,7 @@ private struct EmptyLibraryView: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .buttonStyle(.glassProminent)
+        .glassButtonStyle(prominent: true)
     }
 
     private func tip(_ symbol: String, _ text: LocalizedStringKey) -> some View {

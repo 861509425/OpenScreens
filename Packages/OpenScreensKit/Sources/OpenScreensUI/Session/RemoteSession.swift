@@ -1086,7 +1086,7 @@ public final class RemoteSession: Identifiable {
     private func observeEngine() {
         observationTask = Task { [weak self] in
             guard let engine = self?.engine else { return }
-            for await state in Observations({ engine.connectionState }) {
+            await observeValues({ engine.connectionState }) { state in
                 guard let self else { return }
                 self.engineStateChanged(state)
             }

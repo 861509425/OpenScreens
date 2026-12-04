@@ -7,12 +7,37 @@ import SwiftUI
 extension View {
     /// A floating glass panel with the app's standard corner radius.
     public func glassPanel(cornerRadius: CGFloat = 26, tint: Color? = nil) -> some View {
-        glassEffect(.regular.tint(tint), in: .rect(cornerRadius: cornerRadius, style: .continuous))
+        glassSurface(in: .rect(cornerRadius: cornerRadius, style: .continuous), tint: tint)
     }
 
     /// A glass capsule that responds to touch, for controls.
     public func glassControl(tint: Color? = nil, isInteractive: Bool = true) -> some View {
-        glassEffect(.regular.tint(tint).interactive(isInteractive), in: .capsule)
+        glassSurface(in: .capsule, tint: tint, isInteractive: isInteractive)
+    }
+
+    @ViewBuilder
+    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, isInteractive: Bool = false) -> some View {
+        if #available(macOS 26, iOS 26, *) {
+            glassEffect(.regular.tint(tint).interactive(isInteractive), in: shape)
+        } else {
+            background(tint ?? .clear, in: shape)
+                .background(.regularMaterial, in: shape)
+        }
+    }
+
+    @ViewBuilder
+    func glassButtonStyle(prominent: Bool = false) -> some View {
+        if #available(macOS 26, iOS 26, *) {
+            if prominent {
+                buttonStyle(.glassProminent)
+            } else {
+                buttonStyle(.glass)
+            }
+        } else if prominent {
+            buttonStyle(.borderedProminent)
+        } else {
+            buttonStyle(.bordered)
+        }
     }
 
     /// Applies `transform` only when `condition` holds.
@@ -61,7 +86,7 @@ public struct GlassIconButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassSurface(in: .circle, isInteractive: true)
         .accessibilityLabel(label)
         .help(label)
     }

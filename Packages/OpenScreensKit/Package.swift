@@ -7,7 +7,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [
         .iOS(.v26),
-        .macOS(.v26),
+        .macOS("15.7"),
     ],
     products: [
         .library(name: "OpenScreensCore", targets: ["OpenScreensCore"]),
