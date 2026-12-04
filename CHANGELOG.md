@@ -3,6 +3,17 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.6.1
+
+- **A star, if OpenScreens is useful to you.** The app is free, and a star
+  on GitHub is how other people find it. Once a few sessions have been
+  worked in, a card at the foot of the library asks for one: at most
+  twice, only ever in the library, and never in the way of anything. The
+  sessions are counted on the device and nothing is sent; whether a star
+  was given is not looked up.
+- **Who makes it.** Settings, and the Help menu on the Mac, say who makes
+  OpenScreens and where to follow what comes next: GitHub, X and LinkedIn.
+
 ## 1.6.0
 
 - **The trackpad is a Mac's trackpad.** The trackpad under the picture,
