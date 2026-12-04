@@ -179,6 +179,33 @@ struct AppSettingsTests {
         #expect(AppSettings(defaults: scratch.defaults).tailnet == "example.org")
     }
 
+    /// Where the question about a star stands is kept like a preference and
+    /// is not one: a reset must not bring an answered question back.
+    @Test func theQuestionAboutAStarSurvivesARelaunchAndAReset() throws {
+        let scratch = try ThrowawayDefaults()
+        let settings = AppSettings(defaults: scratch.defaults)
+        #expect(settings.supportPrompt == SupportPrompt())
+
+        var prompt = SupportPrompt()
+        let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        for index in 0..<SupportPrompt.Rule.sessionsBeforeAsking {
+            prompt.sessionUsed(
+                connectedFor: SupportPrompt.Rule.usefulSessionLength,
+                at: start + Double(index) * SupportPrompt.Rule.timeBeforeAsking)
+        }
+        prompt.decline(at: start + 30 * 24 * 60 * 60)
+        #expect(prompt.timesDeclined == 1)
+        settings.supportPrompt = prompt
+
+        // Under a name that is on disk on every device from now on.
+        #expect(scratch.defaults.data(forKey: "supportPrompt") != nil)
+        #expect(AppSettings(defaults: scratch.defaults).supportPrompt == prompt)
+
+        settings.reset()
+        #expect(settings.supportPrompt == prompt)
+        #expect(AppSettings(defaults: scratch.defaults).supportPrompt == prompt)
+    }
+
     @Test func changingOnePreferenceLeavesTheOthersAlone() throws {
         let scratch = try ThrowawayDefaults()
         let settings = AppSettings(defaults: scratch.defaults)

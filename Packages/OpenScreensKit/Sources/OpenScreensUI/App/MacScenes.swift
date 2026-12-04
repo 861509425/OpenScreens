@@ -168,6 +168,13 @@ struct SessionWindow: View {
             .onDisappear {
                 model.sessions.close(session)
             }
+            .onReceive(NotificationCenter.default.publisher(
+                for: NSApplication.willTerminateNotification)) { _ in
+                // Quitting with the window open ends the session without
+                // closing it. The library's window says so for every
+                // session, but it may have been closed by now.
+                session.noteUse()
+            }
         } else {
             // A session window restored without its session has nothing to show.
             Color.black

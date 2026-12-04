@@ -479,6 +479,16 @@
         }
       }
     },
+    "A star is how a free app gets found." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费的App正是靠星标被更多人发现的。"
+          }
+        }
+      }
+    },
     "A wider desktop on a phone. What is on it is smaller." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2261,6 +2271,42 @@
         }
       }
     },
+    "Follow %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关注%@"
+          }
+        }
+      }
+    },
+    "Follow %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Follow %1$@ on %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在%2$@上关注%1$@"
+          }
+        }
+      }
+    },
+    "Follow for what comes next." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关注以了解后续动态。"
+          }
+        }
+      }
+    },
     "Force Quit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2307,6 +2353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "帧率"
+          }
+        }
+      }
+    },
+    "Free and open source. A star is how other people find it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费且开源。星标能让更多人发现它。"
           }
         }
       }
@@ -3235,6 +3291,26 @@
         }
       }
     },
+    "Made by %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由%@开发"
+          }
+        }
+      }
+    },
+    "Made by %@. Follow for what comes next:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由%@开发。关注以了解后续动态："
+          }
+        }
+      }
+    },
     "Manual" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3575,6 +3651,16 @@
         }
       }
     },
+    "No ads, no account and nothing to pay. If it is useful to you, a star on GitHub is how other people find it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有广告，无需账户，也不用付费。如果它对你有用，在GitHub上点一颗星标，能让更多人发现它。"
+          }
+        }
+      }
+    },
     "No computers match." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3661,6 +3747,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无"
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后再说"
           }
         }
       }
@@ -4051,6 +4147,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenScreens以前没有连接过%1$@。为确保它是正确的服务器，请将此指纹与服务器为其%2$@密钥报告的指纹进行比较。"
+          }
+        }
+      }
+    },
+    "OpenScreens is free and open source" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenScreens免费且开源"
+          }
+        }
+      }
+    },
+    "OpenScreens is free and open source. A star on GitHub is how other people find it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenScreens免费且开源。在GitHub上点一颗星标，能让更多人发现它。"
           }
         }
       }
@@ -5765,6 +5881,26 @@
         }
       }
     },
+    "Star OpenScreens on GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在GitHub上为OpenScreens加星标"
+          }
+        }
+      }
+    },
+    "Star on GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在GitHub上加星标"
+          }
+        }
+      }
+    },
     "Start Menu" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6117,6 +6253,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端"
+          }
+        }
+      }
+    },
+    "Thank you" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谢谢"
           }
         }
       }

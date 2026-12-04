@@ -64,6 +64,7 @@ public struct SettingsView: View {
         #else
         NavigationStack {
             List {
+                StarSection()
                 Section {
                     link("General", "gearshape") { GeneralSettingsPane() }
                     link("Connection Defaults", "slider.horizontal.3") { DefaultConnectionPane() }
@@ -77,6 +78,7 @@ public struct SettingsView: View {
                     link("Privacy & Backup", "hand.raised") { PrivacySettingsPane() }
                     link("About", "info.circle") { AboutPane() }
                 }
+                FollowSection()
             }
             .navigationTitle("Settings")
         }
@@ -551,16 +553,17 @@ struct AboutPane: View {
                 .padding(.vertical, 8)
             }
 
+            #if os(macOS)
+            // On iPhone and iPad these two are on the first page of
+            // Settings, which is where this pane is reached from.
+            StarSection()
+            FollowSection()
+            #endif
+
             Section {
-                Link(destination: AppLinks.repository) {
-                    Label("Source Code on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
-                }
-                Link(destination: AppLinks.issues) {
-                    Label("Report a Problem", systemImage: "ladybug")
-                }
-                Link(destination: AppLinks.releases) {
-                    Label("Release Notes", systemImage: "sparkles")
-                }
+                outsideLink("Source Code on GitHub", "chevron.left.forwardslash.chevron.right", AppLinks.repository)
+                outsideLink("Report a Problem", "ladybug", AppLinks.issues)
+                outsideLink("Release Notes", "sparkles", AppLinks.releases)
             }
 
             Section {
@@ -580,6 +583,17 @@ struct AboutPane: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func outsideLink(_ title: LocalizedStringKey, _ systemImage: String, _ destination: URL) -> some View {
+        Link(destination: destination) {
+            OutsideLinkLabel {
+                Text(title)
+                    .foregroundStyle(Color.primary)
+            } icon: {
+                Image(systemName: systemImage)
+            }
+        }
     }
 
     private func acknowledgement(_ name: String, _ detail: LocalizedStringKey) -> some View {

@@ -102,6 +102,54 @@ struct LibraryLayoutTests {
         #expect(frame.maxY <= host.bounds.maxY + 1, "the split view ends below the window: \(frame)")
     }
 
+    /// The app's asking for a star lies at the foot of the library, and is
+    /// made of words that may not be cut short. A window finds out how small
+    /// it may be made by asking its views how small they can be, and such
+    /// words answer for no width at all with a letter to a line: the card
+    /// once asked for more height than any window has, and the library and
+    /// the sidebar were pushed out of theirs.
+    @Test(arguments: [SupportModel.Showing.question, .thanks])
+    func theSplitViewFitsItsWindowWithTheQuestionAtItsFoot(_ showing: SupportModel.Showing) async throws {
+        let model = try makeModel()
+        model.library.add(Computer(
+            name: "Studio", host: "studio.local", settings: .defaults(for: .mac)))
+
+        // How small the window may be made with nothing at its foot.
+        let leastWithout: CGSize
+        do {
+            let (window, host, _) = try await makeWindow(for: model, showing: .all)
+            defer { window.close() }
+            leastWithout = host.fittingSize
+        }
+
+        // A question that is due, in a model that is allowed to ask it.
+        var prompt = SupportPrompt()
+        let start = Date.now - 10 * 24 * 60 * 60
+        for index in 0..<SupportPrompt.Rule.sessionsBeforeAsking {
+            prompt.sessionUsed(
+                connectedFor: SupportPrompt.Rule.usefulSessionLength,
+                at: start + Double(index) * 2 * 24 * 60 * 60)
+        }
+        model.settings.supportPrompt = prompt
+        model.support.isQuiet = false
+        if showing == .thanks {
+            model.support.followedStarLink(fromQuestion: true)
+        }
+        #expect(model.support.showing == showing)
+
+        let (window, host, split) = try await makeWindow(for: model, showing: .all)
+        defer { window.close() }
+
+        let frame = split.convert(split.bounds, to: host)
+        #expect(frame.minY >= host.bounds.minY - 1, "the split view starts above the window: \(frame)")
+        #expect(frame.maxY <= host.bounds.maxY + 1, "the split view ends below the window: \(frame)")
+        // And the window may be made as small as it could be without it.
+        #expect(
+            host.fittingSize.height <= leastWithout.height + 1,
+            "the least window grew from \(leastWithout) to \(host.fittingSize)")
+        #expect(host.fittingSize.width <= leastWithout.width + 1)
+    }
+
     /// The notice that an update is waiting lies above the library, beside
     /// the sidebar. Laid across the whole window it covered the sidebar's
     /// first rows, All Computers among them: the sidebar does not move down

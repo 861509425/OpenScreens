@@ -101,6 +101,11 @@ public final class RemoteSession: Identifiable {
 
     public private(set) var statistics: SessionStatistics?
     public private(set) var connectedAt: Date?
+    /// Asked whether a stretch of this length counts as a use of the app:
+    /// when the session is closed while it is connected, and when the app
+    /// is left or quit with it open. A session counts once.
+    @ObservationIgnored var countsAsUse: ((TimeInterval) -> Bool)?
+    @ObservationIgnored private var hasCountedAsUse = false
 
     /// Incremented to ask the canvas to take keyboard focus back, for example
     /// after a sheet that was typing into a local field has closed.
@@ -1027,6 +1032,15 @@ public final class RemoteSession: Identifiable {
     }
 
     /// Closes the connection. The session cannot be reused afterwards.
+    /// Has the session counted as a use of the app, if it is connected and
+    /// has not counted yet. Its user is closing it, or leaving the app with
+    /// it open: on a phone most sessions are left and never closed, and a
+    /// Mac app is quit with its windows open.
+    func noteUse() {
+        guard !hasCountedAsUse, !hasEnded, isConnected, let connectedAt else { return }
+        hasCountedAsUse = countsAsUse?(Date.now.timeIntervalSince(connectedAt)) ?? false
+    }
+
     public func end() {
         guard !hasEnded else { return }
         for id in Array(scopedFiles.keys) {
@@ -1034,6 +1048,7 @@ public final class RemoteSession: Identifiable {
         }
         var lock: (press: [KeyTransition], release: [KeyTransition])?
         if isConnected {
+            noteUse()
             savePreviewIfWanted()
             // Nothing may stay held on the other side.
             releaseHardwareKeys()

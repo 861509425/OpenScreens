@@ -33,6 +33,13 @@ import SwiftUI
 ///     OPENSCREENS_REPORT_AFTER=6                      seconds to wait after connecting
 ///     OPENSCREENS_EXIT=1                              quit after reporting
 ///     OPENSCREENS_ENGINE_LOG=info|debug|trace         print the engine's log
+///     OPENSCREENS_MENUS=/path/file                    write the Mac's menus there, a level to a tab
+///
+/// A few more are read where they are used: `OPENSCREENS_SAMPLE_DATA`,
+/// `OPENSCREENS_SETTINGS`, `OPENSCREENS_EDIT`, `OPENSCREENS_WHATS_NEW` and
+/// `OPENSCREENS_SUPPORT=ask|thanks|count`, which makes the question about a
+/// star due, shows its thanks, or counts the launch's sessions towards it
+/// as it would anyone's.
 ///
 /// None of this exists in release builds.
 enum DebugAutomation {
@@ -53,6 +60,37 @@ enum DebugAutomation {
         default: nil
         }
     }
+
+    #if os(macOS)
+    private static var didWriteMenus = false
+
+    /// Writes what the menu bar holds to the file `OPENSCREENS_MENUS`
+    /// names, so that a scripted launch can check a menu: a picture cannot
+    /// be taken of one from outside.
+    static func writeMenusIfRequested() {
+        guard !didWriteMenus, let path = ProcessInfo.processInfo.environment["OPENSCREENS_MENUS"] else { return }
+        didWriteMenus = true
+        Task {
+            // The menus are made after the first window is.
+            try? await Task.sleep(for: .seconds(2))
+            var lines: [String] = []
+            func walk(_ menu: NSMenu, depth: Int) {
+                menu.update()
+                for item in menu.items {
+                    let title = item.isSeparatorItem ? "---" : item.title
+                    lines.append(String(repeating: "\t", count: depth) + title)
+                    if let submenu = item.submenu {
+                        walk(submenu, depth: depth + 1)
+                    }
+                }
+            }
+            if let menu = NSApp.mainMenu {
+                walk(menu, depth: 0)
+            }
+            try? lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+        }
+    }
+    #endif
 
     static func runIfRequested(model: AppModel, present: @escaping (RemoteSession) -> Void) {
         let environment = ProcessInfo.processInfo.environment

@@ -42,6 +42,7 @@ public struct LibraryView: View {
         } detail: {
             content
                 .updateBanner()
+                .supportCard()
                 .navigationTitle(activeFilter.title(in: model.library))
                 .toolbar { toolbar }
         }
@@ -93,10 +94,15 @@ public struct LibraryView: View {
                let computer = model.library.computers.first {
                 editor = .edit(computer)
             }
-            #if os(macOS)
             if ProcessInfo.processInfo.environment["OPENSCREENS_SETTINGS"] != nil {
+                #if os(macOS)
                 openSettings()
+                #else
+                showsSettings = true
+                #endif
             }
+            #if os(macOS)
+            DebugAutomation.writeMenusIfRequested()
             #endif
         }
         #endif

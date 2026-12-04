@@ -113,6 +113,13 @@ public final class AppSettings {
         didSet { defaults.set(lastSeenVersion, forKey: Key.lastSeenVersion) }
     }
 
+    /// Where the app's asking for a star stands. Not a preference either:
+    /// resetting the settings leaves it, so that a question that was
+    /// answered is not asked again.
+    public var supportPrompt: SupportPrompt {
+        didSet { writeCodable(supportPrompt, Key.supportPrompt) }
+    }
+
     // MARK: Storage
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -140,6 +147,7 @@ public final class AppSettings {
         tailnet = defaults.string(forKey: Key.tailnet) ?? "-"
         hidesOfflineTailscaleDevices = defaults.bool(forKey: Key.hidesOfflineTailscale)
         lastSeenVersion = defaults.string(forKey: Key.lastSeenVersion)
+        supportPrompt = Self.readCodable(defaults, Key.supportPrompt) ?? SupportPrompt()
     }
 
     /// Restores every preference to its default value.
@@ -199,6 +207,8 @@ public final class AppSettings {
         static let hidesOfflineTailscale = "hidesOfflineTailscaleDevices"
         /// Left out of `all`: see ``AppSettings/lastSeenVersion``.
         static let lastSeenVersion = "lastSeenVersion"
+        /// Left out of `all`: see ``AppSettings/supportPrompt``.
+        static let supportPrompt = "supportPrompt"
 
         static let all = [
             defaultConnection, libraryLayout, librarySort, showsNearby, savesPreviews,

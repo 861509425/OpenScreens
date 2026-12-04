@@ -87,6 +87,84 @@ struct SessionEndToEndTests {
         #expect(pixels.isClose(to: (255, 255, 255), atX: 280, y: 170))  // bottom right: white
     }
 
+    /// The app counts the sessions that were of use before it asks for a
+    /// star. A session is asked about when it is closed while it is
+    /// connected: once, however often it is closed, and never if it did not
+    /// connect.
+    @Test func aSessionClosedWhileConnectedIsAskedAboutOnce() async throws {
+        let (session, server, model) = try await makeSession()
+        defer { server.stop() }
+        var asked: [TimeInterval] = []
+        model.sessions.sessionCountsAsUse = { asked.append($0); return false }
+
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        #expect(asked.isEmpty)
+        try await Task.sleep(for: .milliseconds(300))
+
+        // The Mac closes a session twice: when its window is asked to close
+        // and when the window goes.
+        model.sessions.close(session)
+        model.sessions.close(session)
+        session.end()
+        session.noteUse()
+        model.resignActive()
+        #expect(asked.count == 1)
+        let duration = try #require(asked.first)
+        #expect(duration >= 0.25)
+        #expect(duration < 30)
+
+        // One that never got as far as connecting is not a use of the app.
+        let (other, otherServer, otherModel) = try await makeSession(password: "right")
+        defer { otherServer.stop() }
+        var askedOfOther = 0
+        otherModel.sessions.sessionCountsAsUse = { _ in askedOfOther += 1; return true }
+        other.start()
+        #expect(await waitUntil {
+            if case .awaitingCredentials = other.phase { return true }
+            return false
+        })
+        otherModel.resignActive()
+        otherModel.sessions.close(other)
+        #expect(askedOfOther == 0)
+    }
+
+    /// Most sessions on a phone are never closed: the app is left with them
+    /// open, as a Mac's is quit. Leaving the app asks about every session
+    /// that is connected, until one has counted, and a session that has
+    /// counted is not counted again when it is closed.
+    @Test func aSessionTheAppIsLeftWithCountsOnce() async throws {
+        let (session, server, model) = try await makeSession()
+        defer { server.stop() }
+        var asked = 0
+        var counts = false
+        model.sessions.sessionCountsAsUse = { _ in
+            asked += 1
+            return counts
+        }
+
+        // Leaving before anything is connected asks nothing.
+        model.resignActive()
+        #expect(asked == 0)
+
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+
+        // Left too soon for it to count: it is asked about the next time.
+        model.resignActive()
+        #expect(asked == 1)
+        counts = true
+        model.resignActive()
+        #expect(asked == 2)
+
+        // Having counted, it is left alone: when the app is left again and
+        // when it is closed.
+        model.resignActive()
+        session.noteUse()
+        model.sessions.close(session)
+        #expect(asked == 2)
+    }
+
     /// The picture is drawn on a layer of the engine's own, which the canvas
     /// hosts, and only what changed on the remote screen is copied to it.
     /// Publishing a copy of the whole screen for every change is what made a

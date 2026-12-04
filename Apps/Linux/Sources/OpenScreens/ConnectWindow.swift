@@ -18,6 +18,37 @@ final class ConnectWindow: @unchecked Sendable {
     private let passwordEntry: UnsafeMutablePointer<GtkWidget>
     private let clipboardCheck: UnsafeMutablePointer<GtkWidget>
 
+    /// What the app asks of the people who use it, under everything else
+    /// in the window: a star on the project's page, and to follow who makes
+    /// it. The Mac, iPhone and iPad apps ask the same and go to the same
+    /// places, which are `AppLinks` there.
+    private static func support() -> UnsafeMutablePointer<GtkWidget> {
+        let column = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2)!
+        gtk_widget_set_margin_top(column, 8)
+        gtk_box_append(cgtk_box(object(column)), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL))
+
+        func row(_ words: String, _ links: [(String, String)]) {
+            let row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0)!
+            let label = gtk_label_new(words)!
+            gtk_label_set_xalign(cgtk_label(object(label)), 0)
+            gtk_widget_set_hexpand(label, 1)
+            gtk_box_append(cgtk_box(object(row)), label)
+            for (name, address) in links {
+                gtk_box_append(cgtk_box(object(row)), gtk_link_button_new_with_label(address, name))
+            }
+            gtk_box_append(cgtk_box(object(column)), row)
+        }
+        row("OpenScreens is free and open source.", [
+            ("★ Star on GitHub", "https://github.com/burakgon/OpenScreens"),
+        ])
+        row("Made by Burak Goncu. Follow:", [
+            ("GitHub", "https://github.com/burakgon"),
+            ("X (Twitter)", "https://x.com/bgnceo"),
+            ("LinkedIn", "https://www.linkedin.com/in/burak-g%C3%B6nc%C3%BC-66a01086"),
+        ])
+        return column
+    }
+
     init(application: UnsafeMutablePointer<GtkApplication>) {
         self.application = application
         window = gtk_application_window_new(application)
@@ -67,6 +98,7 @@ final class ConnectWindow: @unchecked Sendable {
         gtk_widget_add_css_class(connectButton, "suggested-action")
         gtk_widget_set_halign(connectButton, GTK_ALIGN_END)
         gtk_box_append(cgtk_box(object(column)), connectButton)
+        gtk_box_append(cgtk_box(object(column)), Self.support())
         gtk_window_set_child(cgtk_window(object(window)), column)
 
         if let last = Store.load().computers.first {
